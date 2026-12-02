@@ -23,8 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -442,7 +440,7 @@ private fun TVSearchFieldWithKeyboard(
 			onSearch = { onSearch() }
 		),
 		singleLine = true,
-		shape = RoundedCornerShape(8.dp),
+		shape = org.jellyfin.androidtv.ui.composable.item.rememberButtonShape(),
 		textStyle = TextStyle(
 			fontSize = 18.sp,
 			color = org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.text
@@ -464,12 +462,12 @@ private fun TVButton(
 			.size(50.dp)
 			.background(
 				color = if (isFocused) org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.text else org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.text.copy(alpha = 0.08f),
-				shape = CircleShape
+				shape = org.jellyfin.androidtv.ui.composable.item.rememberButtonShape()
 			)
 			.border(
 				width = if (isFocused) 2.dp else 1.dp,
 				color = if (isFocused) org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.text else org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.textMuted.copy(alpha = 0.5f),
-				shape = CircleShape
+				shape = org.jellyfin.androidtv.ui.composable.item.rememberButtonShape()
 			)
 			.focusRequester(focusRequester)
 			.onFocusChanged { onFocusChanged(it.isFocused) }

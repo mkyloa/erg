@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -22,6 +21,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
+import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.ui.base.Icon
 import org.jellyfin.androidtv.ui.base.button.Button
@@ -45,7 +45,7 @@ fun PopoverMenu(
 fun PopoverMenuItem(
 	onClick: () -> Unit,
 	modifier: Modifier = Modifier,
-	shape: Shape = RoundedCornerShape(3.dp),
+	shape: Shape = JellyfinTheme.shapes.extraSmall,
 	content: @Composable RowScope.() -> Unit,
 ) = Button(
 	onClick = onClick,

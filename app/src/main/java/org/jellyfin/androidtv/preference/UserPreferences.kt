@@ -61,7 +61,7 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		/**
 		 * Select the app theme
 		 */
-		var appTheme = enumPreference("app_theme", AppTheme.GRUVBOX)
+		var appTheme = enumPreference("app_theme", AppTheme.GRUVBOX_BLACK)
 
 		/**
 		 * Erg: smaller cards so more fit on screen
@@ -69,9 +69,9 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		var compactLayout = booleanPreference("erg_compact_layout", false)
 
 		/** Erg: corners of poster and thumbnail cards, the home banner, and top bar / banner buttons */
-		var cardCorners = enumPreference("erg_card_corners", org.jellyfin.androidtv.preference.constant.CornerStyle.LARGE)
-		var heroCorners = enumPreference("erg_hero_corners", org.jellyfin.androidtv.preference.constant.CornerStyle.LARGE)
-		var buttonCorners = enumPreference("erg_button_corners", org.jellyfin.androidtv.preference.constant.CornerStyle.ROUND)
+		var cardCorners = enumPreference("erg_card_corners", org.jellyfin.androidtv.preference.constant.CornerStyle.SQUARE)
+		var heroCorners = enumPreference("erg_hero_corners", org.jellyfin.androidtv.preference.constant.CornerStyle.SQUARE)
+		var buttonCorners = enumPreference("erg_button_corners", org.jellyfin.androidtv.preference.constant.CornerStyle.SQUARE)
 
 		/**
 		 * Behavior of app background while browsing

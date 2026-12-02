@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Erg: dialog button text, inverted on the focused (text-color) button -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="?attr/defaultBackground" />
+    <item android:color="?attr/textColorPrimary" />
+</selector>

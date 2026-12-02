@@ -21,8 +21,9 @@
         <item name="android:textColor">?attr/textColorSecondary</item>
     </style>
 
+    <!-- Erg: login labels in the theme's text color (the name is kept for the layouts) -->
     <style name="Text.StrokedWhite">
-        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textColor">?attr/textColorPrimary</item>
         <item name="android:shadowColor">@android:color/black</item>
         <item name="android:shadowRadius">1.5</item>
         <item name="android:shadowDx">1</item>
@@ -94,18 +95,18 @@
     <style name="Input.Default" parent="android:Widget.EditText">
         <item name="android:background">@drawable/input_default_back</item>
         <item name="android:foreground">@drawable/input_default_ripple</item>
-        <item name="android:textColor">@color/input_text</item>
-        <item name="android:textColorHint">@color/input_hint</item>
+        <item name="android:textColor">?attr/textColorPrimary</item>
+        <item name="android:textColorHint">?attr/textColorSecondary</item>
         <item name="android:paddingTop">8dp</item>
         <item name="android:paddingBottom">8dp</item>
         <item name="android:paddingStart">8dp</item>
         <item name="android:paddingEnd">8dp</item>
     </style>
 
+    <!-- Erg: login and server fields use the theme's input look (the name is kept for the layouts) -->
     <style name="Input.BlackWithWhiteBorder" parent="Input.Default">
-        <item name="android:background">@drawable/input_black_white_border</item>
-        <item name="android:textColor">@android:color/white</item>
-        <item name="android:textColorHint">@android:color/darker_gray</item>
+        <item name="android:textColor">?attr/textColorPrimary</item>
+        <item name="android:textColorHint">?attr/textColorSecondary</item>
     </style>
 
     <!-- Preference Category Style -->
@@ -156,27 +157,36 @@
     <!-- Add any Popup base styles here if needed -->
 </style>
 
-<style name="AlertDialogTheme" parent="Theme.AppCompat.Dialog.Alert">
-    <item name="android:windowBackground">@android:color/black</item>
-    <item name="android:textColor">@android:color/white</item>
-    <item name="android:textColorPrimary">@android:color/white</item>
-    <item name="android:textColorSecondary">@android:color/white</item>
-    <item name="android:buttonBarButtonStyle">@style/AlertDialogButtonStyle</item>
-    <item name="colorAccent">@color/accent_color</item>
-    <item name="android:buttonBarPositiveButtonStyle">@style/AlertDialogButtonStyle</item>
-    <item name="android:buttonBarNegativeButtonStyle">@style/AlertDialogButtonStyle</item>
-    <item name="android:buttonBarNeutralButtonStyle">@style/AlertDialogButtonStyle</item>
-    <item name="buttonBarButtonStyle">@style/AlertDialogButtonStyle</item>
+<!-- Erg: confirmation dialogs in the app theme's surface and text colors. Applied on top of the
+     activity theme, so the ?attr references resolve to the selected theme. -->
+<style name="Theme.Erg.AlertDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+    <item name="android:colorBackground">?attr/surfaceColor</item>
+    <item name="android:textColor">?attr/textColorPrimary</item>
+    <item name="android:textColorPrimary">?attr/textColorPrimary</item>
+    <item name="android:textColorSecondary">?attr/textColorSecondary</item>
+    <item name="android:textColorAlertDialogListItem">?attr/textColorPrimary</item>
+    <item name="android:colorAccent">?attr/textColorPrimary</item>
+    <item name="android:colorControlNormal">?attr/textColorSecondary</item>
+    <item name="android:colorControlActivated">?attr/textColorPrimary</item>
+    <item name="android:colorControlHighlight">?attr/buttonDefaultHighlightBackground</item>
+    <item name="android:windowBackground">@drawable/erg_dialog_background</item>
+    <item name="android:buttonBarButtonStyle">@style/Erg.AlertDialog.Button</item>
+    <item name="android:buttonBarPositiveButtonStyle">@style/Erg.AlertDialog.Button</item>
+    <item name="android:buttonBarNegativeButtonStyle">@style/Erg.AlertDialog.Button</item>
+    <item name="android:buttonBarNeutralButtonStyle">@style/Erg.AlertDialog.Button</item>
 </style>
 
-<style name="AlertDialogButtonStyle" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
-    <item name="android:background">@drawable/btn_dialog_selector</item>
-    <item name="android:textColor">@color/white</item>
-    <item name="android:paddingStart">16dp</item>
-    <item name="android:paddingEnd">16dp</item>
-    <item name="android:minHeight">36dp</item>
-    <item name="android:minWidth">64dp</item>
+<style name="Erg.AlertDialog.Button" parent="@android:style/Widget.Material.Button.Borderless">
+    <item name="android:background">@drawable/erg_dialog_button</item>
+    <item name="android:textColor">@color/erg_dialog_button_text</item>
+    <item name="android:stateListAnimator">@null</item>
+    <item name="android:minWidth">96dp</item>
+    <item name="android:layout_marginStart">8dp</item>
+    <item name="android:paddingStart">20dp</item>
+    <item name="android:paddingEnd">20dp</item>
 </style>
+
+<style name="AlertDialogTheme" parent="Theme.Erg.AlertDialog" />
     <!-- Exit Confirmation Dialog Style -->
     <style name="ExitDialogTheme" parent="Theme.AppCompat.Light.Dialog.Alert">
         <item name="android:windowMinWidthMajor">@dimen/exit_dialog_min_width</item>

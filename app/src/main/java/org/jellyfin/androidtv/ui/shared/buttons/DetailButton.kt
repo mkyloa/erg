@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -143,10 +142,10 @@ class DetailButton @JvmOverloads constructor(
 
 			isActivated -> when (icon) {
 				R.drawable.ic_heart ->
-					Color(0xFFFF0000).copy(alpha = 0.4f)
+					org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.error.copy(alpha = 0.4f)
 
 				R.drawable.ic_watch ->
-					Color(0xFF00FF00).copy(alpha = 0.2f)
+					org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.success.copy(alpha = 0.25f)
 
 				else ->
 					org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.text.copy(alpha = 0.12f)
@@ -166,7 +165,7 @@ class DetailButton @JvmOverloads constructor(
 		Box(
 			modifier = Modifier
 				.animateContentSize()
-				.clip(RoundedCornerShape(14.dp))
+				.clip(org.jellyfin.androidtv.ui.composable.item.rememberButtonShape())
 				.background(backgroundColor)
 				.drawBehind {
 					if (isResumeButton && progress > 0f) {

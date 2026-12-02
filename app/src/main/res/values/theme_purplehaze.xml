@@ -29,7 +29,7 @@
         <item name="cardBackground">@color/purplehaze_card</item>
         <item name="cardViewBackground">@color/transparent</item>
         <item name="cardImageBackground">@color/transparent</item>
-        <item name="cardRounding">4dp</item>
+        <item name="cardRounding">0dp</item>
 
         <!-- Text colors -->
         <item name="textColorPrimary">@color/white</item>
@@ -43,19 +43,19 @@
         <item name="android:colorButtonNormal">@color/white_transparent</item>
         <item name="buttonDefaultNormalBackground">@color/purplehaze_button_normal</item>
         <item name="buttonDefaultHighlightBackground">@color/white_transparent</item>
-        <item name="buttonRounding">5dp</item>
+        <item name="buttonRounding">0dp</item>
 
         <!-- Input fields -->
         <item name="inputDefaultStrokeWidth">2dp</item>
         <item name="inputDefaultStrokeColor">@color/purplehaze_accent</item>
         <item name="inputDefaultHighlightBackground">@color/purplehaze_input_highlight</item>
-        <item name="inputRounding">3dp</item>
+        <item name="inputRounding">0dp</item>
 
         <!-- Surfaces -->
         <item name="surfaceColor">@color/purplehaze_surface</item>
         <item name="onSurfaceColor">@color/purplehaze_on_surface</item>
         <item name="popupMenuBackground">@color/purplehaze_surface</item>
-        <item name="popupMenuRounding">3dp</item>
+        <item name="popupMenuRounding">0dp</item>
 
         <!-- Progress bars -->
         <item name="progressBackground">@color/grey_light</item>

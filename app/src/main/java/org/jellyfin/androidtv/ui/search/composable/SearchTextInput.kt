@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -72,7 +71,7 @@ fun SearchTextInput(
 				Row(
 					verticalAlignment = Alignment.CenterVertically,
 					modifier = Modifier
-						.border(2.dp, color.first, RoundedCornerShape(percent = 30))
+						.border(2.dp, color.first, org.jellyfin.androidtv.ui.composable.item.rememberButtonShape())
 						.padding(12.dp)
 				) {
 					Icon(ImageVector.vectorResource(R.drawable.ic_search), contentDescription = null)

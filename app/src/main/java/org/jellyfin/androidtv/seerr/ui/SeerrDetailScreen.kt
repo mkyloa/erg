@@ -664,12 +664,12 @@ private fun PersonPage(state: SeerrDetailState.Person, actions: SeerrPageActions
 				Box(
 					Modifier
 						.size(140.dp, 210.dp)
-						.clip(RoundedCornerShape(12.dp))
+						.clip(org.jellyfin.androidtv.ui.composable.item.rememberCardShape())
 						.background(colors.onBackground.copy(alpha = 0.1f)),
 					contentAlignment = Alignment.Center,
 				) {
 					val photo = seerrImageUrl(person.profilePath, "w342")
-					if (photo != null) SeerrImage(url = photo, contentDescription = person.name, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxSize())
+					if (photo != null) SeerrImage(url = photo, contentDescription = person.name, shape = org.jellyfin.androidtv.ui.composable.item.rememberCardShape(), modifier = Modifier.fillMaxSize())
 					else Text(initials(person.name), color = colors.onBackground.copy(alpha = 0.7f), fontSize = 40.sp, fontWeight = FontWeight.SemiBold)
 				}
 				Column(Modifier.padding(start = 28.dp).width(720.dp)) {
@@ -758,7 +758,7 @@ private fun RequestOptionsPanel(
 
 	LazyColumn(
 		modifier = modifier
-			.background(JellyfinTheme.colorScheme.background.copy(alpha = 0.95f), RoundedCornerShape(12.dp))
+			.background(JellyfinTheme.colorScheme.background.copy(alpha = 0.95f), JellyfinTheme.shapes.medium)
 			.padding(12.dp),
 		contentPadding = PaddingValues(vertical = 8.dp),
 		verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -1017,8 +1017,8 @@ private fun RequestRow(
 		Row(
 			modifier
 				.weight(1f)
-				.background(colors.onBackground.copy(alpha = if (focused) 0.16f else 0.06f), RoundedCornerShape(12.dp))
-				.then(if (focused) Modifier.border(2.dp, colors.onBackground, RoundedCornerShape(12.dp)) else Modifier)
+				.background(colors.onBackground.copy(alpha = if (focused) 0.16f else 0.06f), org.jellyfin.androidtv.ui.composable.item.rememberCardShape())
+				.then(if (focused) Modifier.border(2.dp, colors.onBackground, org.jellyfin.androidtv.ui.composable.item.rememberCardShape()) else Modifier)
 				.clickable(interactionSource = interaction, indication = null, onClick = onOpen)
 				.focusable(interactionSource = interaction)
 				.padding(10.dp),
@@ -1027,7 +1027,7 @@ private fun RequestRow(
 			Box(
 				Modifier
 					.size(48.dp, 72.dp)
-					.clip(RoundedCornerShape(6.dp))
+					.clip(org.jellyfin.androidtv.ui.composable.item.rememberCardShape())
 					.background(colors.onBackground.copy(alpha = 0.1f))
 			) {
 				seerrImageUrl(item.posterPath, "w154")?.let { SeerrImage(url = it, contentDescription = null, modifier = Modifier.fillMaxSize()) }
@@ -1148,7 +1148,7 @@ private fun SeasonPicker(
 
 	LazyColumn(
 		modifier = modifier
-			.background(JellyfinTheme.colorScheme.background.copy(alpha = 0.95f), RoundedCornerShape(12.dp))
+			.background(JellyfinTheme.colorScheme.background.copy(alpha = 0.95f), JellyfinTheme.shapes.medium)
 			.padding(12.dp),
 		contentPadding = PaddingValues(vertical = 8.dp),
 		verticalArrangement = Arrangement.spacedBy(4.dp),

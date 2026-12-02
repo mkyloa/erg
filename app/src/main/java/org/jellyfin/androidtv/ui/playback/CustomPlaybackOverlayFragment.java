@@ -254,8 +254,8 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         setupPopupAnimations();
 
         //live guide
-        tvGuideBinding.channelsStatus.setTextColor(Color.GRAY);
-        tvGuideBinding.filterStatus.setTextColor(Color.GRAY);
+        tvGuideBinding.channelsStatus.setTextColor(Utils.getThemeColor(requireContext(), R.attr.textColorSecondary));
+        tvGuideBinding.filterStatus.setTextColor(Utils.getThemeColor(requireContext(), R.attr.textColorSecondary));
 
         tvGuideBinding.programRows.setFocusable(false);
         tvGuideBinding.programVScroller.setScrollViewListener(new ScrollViewListener() {

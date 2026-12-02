@@ -136,13 +136,18 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
             @Override
             protected RowPresenter.ViewHolder createRowViewHolder(ViewGroup parent) {
                 RowPresenter.ViewHolder vh = super.createRowViewHolder(parent);
+                // Erg: seek bar knob and track in theme colors
+                PlayerSeekBarTheme.apply(vh.view);
 
                 ClockBehavior showClock = KoinJavaComponent.<UserPreferences>get(UserPreferences.class).get(UserPreferences.Companion.getClockBehavior());
 
                 if (showClock == ClockBehavior.ALWAYS || showClock == ClockBehavior.IN_VIDEO) {
                     Context context = parent.getContext();
                     mEndsText = new TextView(context);
-                    mEndsText.setTextAppearance(context, androidx.leanback.R.style.Widget_Leanback_PlaybackControlsTimeStyle);
+                    // Erg: same style as the elapsed/total time labels, which the theme can set
+                    android.util.TypedValue timeStyle = new android.util.TypedValue();
+                    boolean themed = context.getTheme().resolveAttribute(androidx.leanback.R.attr.playbackControlsTimeStyle, timeStyle, true) && timeStyle.resourceId != 0;
+                    mEndsText.setTextAppearance(context, themed ? timeStyle.resourceId : androidx.leanback.R.style.Widget_Leanback_PlaybackControlsTimeStyle);
                     setEndTime();
 
                     LinearLayout view = (LinearLayout) vh.view;

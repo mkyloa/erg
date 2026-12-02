@@ -83,7 +83,7 @@ fun Modifier.shimmer(shape: Shape = RoundedCornerShape(8.dp)): Modifier = compos
 @Composable
 fun SkeletonBox(
 	modifier: Modifier = Modifier,
-	shape: Shape = RoundedCornerShape(8.dp),
+	shape: Shape = org.jellyfin.androidtv.ui.composable.item.rememberCardShape(),
 ) = Box(modifier.shimmer(shape))
 
 /** A placeholder line of text. */
@@ -110,7 +110,7 @@ fun SkeletonPosterRow(
 
 /** Placeholder for a hero area: backdrop block with title, meta and overview lines. */
 @Composable
-fun SkeletonHero(modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(12.dp)) {
+fun SkeletonHero(modifier: Modifier = Modifier, shape: Shape = org.jellyfin.androidtv.ui.composable.item.rememberBannerShape()) {
 	Box(modifier.shimmer(shape)) {
 		Column(Modifier.padding(32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
 			Box(Modifier.size(360.dp, 32.dp).background(SkeletonHighlight, RoundedCornerShape(50)))

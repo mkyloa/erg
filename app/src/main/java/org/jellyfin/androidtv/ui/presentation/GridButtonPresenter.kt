@@ -9,14 +9,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -61,19 +59,19 @@ class GridButtonPresenter @JvmOverloads constructor(
             val backgroundColor = if (isFocused) {
                 org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.highlight
             } else {
-                colorResource(R.color.button_default_normal_background)
+                org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.button
             }
 
             val textColor = if (isFocused) {
                 org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.onHighlight
             } else {
-                colorResource(R.color.button_default_normal_text)
+                org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.onButton
             }
 
             Box(
                 modifier = Modifier
                     .width(width.dp)
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(org.jellyfin.androidtv.ui.composable.item.rememberCardShape())
                     .background(backgroundColor)
             ) {
                 if (value.imageRes != null) {

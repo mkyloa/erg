@@ -37,6 +37,7 @@
         <item name="cardViewBackground">@color/transparent</item>
         <item name="cardImageBackground">@color/yellowtown_surface</item>
         <item name="popupMenuBackground">@color/yellowtown_surface</item>
+        <item name="surfaceColor">@color/yellowtown_surface</item>
         <item name="defaultBackground">@color/yellowtown_Fading_background</item>
         <item name="background_filter">@color/yellowtown_background</item>
         <item name="backdrop_fading_color">@color/yellowtown_Fading_background</item>
@@ -47,7 +48,7 @@
         <item name="android:colorButtonNormal">@color/muted_purple_button_normal</item>
         <item name="buttonDefaultNormalBackground">@color/muted_purple_button_normal</item>
         <item name="buttonDefaultHighlightBackground">@color/yellowtown_primary</item>
-        <item name="buttonRounding">5dp</item>
+        <item name="buttonRounding">0dp</item>
 
         <!-- Input fields -->
         <item name="inputDefaultStrokeColor">@color/yellowtown_primary</item>
@@ -103,9 +104,9 @@
         <item name="android:windowExitAnimation">@null</item>
 
         <!-- Rounding and styling -->
-        <item name="cardRounding">1dp</item>
-        <item name="inputRounding">1dp</item>
-        <item name="popupMenuRounding">1dp</item>
+        <item name="cardRounding">0dp</item>
+        <item name="inputRounding">0dp</item>
+        <item name="popupMenuRounding">0dp</item>
         <item name="overlayDimDimmedLevel">10%</item>
     </style>
 

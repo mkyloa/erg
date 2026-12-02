@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Erg: dialog buttons, a solid text-color fill when focused like the app's other buttons -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android" android:enterFadeDuration="@integer/button_fade_duration" android:exitFadeDuration="@integer/button_fade_duration">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <corners android:radius="?attr/buttonRounding" />
+            <solid android:color="?attr/textColorPrimary" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="?attr/buttonRounding" />
+            <solid android:color="?attr/buttonDefaultNormalBackground" />
+        </shape>
+    </item>
+</selector>

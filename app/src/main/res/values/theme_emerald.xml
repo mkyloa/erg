@@ -35,7 +35,7 @@
         <item name="cardBackground">@color/emerald_card</item>
         <item name="cardViewBackground">@color/transparent</item>
         <item name="cardImageBackground">@color/transparent</item>
-        <item name="cardRounding">4dp</item>
+        <item name="cardRounding">0dp</item>
 
         <!-- Text colors -->
         <item name="textColorPrimary">@color/emerald_text_primary</item>
@@ -49,19 +49,19 @@
         <item name="android:colorButtonNormal">@color/emerald_button_normal</item>
         <item name="buttonDefaultNormalBackground">@color/emerald_button_normal</item>
         <item name="buttonDefaultHighlightBackground">@color/emerald_button_highlight</item>
-        <item name="buttonRounding">5dp</item>
+        <item name="buttonRounding">0dp</item>
 
         <!-- Input fields -->
         <item name="inputDefaultStrokeWidth">2dp</item>
         <item name="inputDefaultStrokeColor">@color/emerald_accent</item>
         <item name="inputDefaultHighlightBackground">@color/emerald_highlight</item>
-        <item name="inputRounding">3dp</item>
+        <item name="inputRounding">0dp</item>
 
         <!-- Surfaces -->
         <item name="surfaceColor">@color/emerald_surface</item>
         <item name="onSurfaceColor">@color/emerald_text_primary</item>
         <item name="popupMenuBackground">@color/emerald_surface</item>
-        <item name="popupMenuRounding">3dp</item>
+        <item name="popupMenuRounding">0dp</item>
 
         <!-- Progress bars -->
         <item name="progressBackground">@color/emerald_progress_bg</item>

@@ -29,7 +29,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -134,7 +133,7 @@ fun NextUpOverlay(
 	item: NextUpItemData,
 	onConfirm: () -> Unit,
 	onCancel: () -> Unit,
-) = ProvideTextStyle(JellyfinTheme.typography.default.copy(color = Color.White)) {
+) = ProvideTextStyle(JellyfinTheme.typography.default.copy(color = JellyfinTheme.colorScheme.text)) {
 	val api = koinInject<ApiClient>()
 	val userPreferences = koinInject<UserPreferences>()
 	val confirmTimer = remember { Animatable(0f) }
@@ -171,7 +170,7 @@ fun NextUpOverlay(
 					.align(Alignment.CenterVertically)
 					.height(145.dp)
 					.aspectRatio(thumbnail.aspectRatio ?: 1f)
-					.clip(JellyfinTheme.shapes.extraSmall),
+					.clip(org.jellyfin.androidtv.ui.composable.item.rememberCardShape()),
 				url = thumbnail.getUrl(api),
 				blurHash = thumbnail.blurHash,
 				aspectRatio = thumbnail.aspectRatio ?: 1f,

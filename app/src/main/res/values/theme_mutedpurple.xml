@@ -30,7 +30,7 @@
         <item name="cardBackground">@color/muted_purple_card</item>
         <item name="cardViewBackground">@color/transparent</item>
         <item name="cardImageBackground">@color/transparent</item>
-        <item name="cardRounding">4dp</item>
+        <item name="cardRounding">0dp</item>
 
         <!-- Text colors -->
         <item name="textColorPrimary">@color/muted_purple_text_primary</item>
@@ -44,19 +44,19 @@
         <item name="android:colorButtonNormal">@color/muted_purple_button_normal</item>
         <item name="buttonDefaultNormalBackground">@color/muted_purple_button_normal</item>
         <item name="buttonDefaultHighlightBackground">@color/muted_purple_button_highlight</item>
-        <item name="buttonRounding">5dp</item>
+        <item name="buttonRounding">0dp</item>
 
         <!-- Input fields -->
         <item name="inputDefaultStrokeWidth">2dp</item>
         <item name="inputDefaultStrokeColor">@color/muted_purple_accent</item>
         <item name="inputDefaultHighlightBackground">@color/muted_purple_highlight</item>
-        <item name="inputRounding">3dp</item>
+        <item name="inputRounding">0dp</item>
 
         <!-- Surfaces -->
         <item name="surfaceColor">@color/muted_purple_surface</item>
         <item name="onSurfaceColor">@color/muted_purple_text_primary</item>
         <item name="popupMenuBackground">@color/muted_purple_surface</item>
-        <item name="popupMenuRounding">3dp</item>
+        <item name="popupMenuRounding">0dp</item>
         <!-- Progress bars -->
         <item name="progressBackground">@color/muted_purple_card</item>
         <item name="progressPrimary">@color/muted_purple_progress_fill</item>

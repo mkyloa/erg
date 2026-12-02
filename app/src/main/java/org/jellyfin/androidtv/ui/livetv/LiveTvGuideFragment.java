@@ -121,8 +121,8 @@ public class LiveTvGuideFragment extends Fragment implements LiveTvGuide, View.O
         mSummary = binding.summary;
         mChannelStatus = binding.channelsStatus;
         mFilterStatus = binding.filterStatus;
-        mChannelStatus.setTextColor(Color.GRAY);
-        mFilterStatus.setTextColor(Color.GRAY);
+        mChannelStatus.setTextColor(Utils.getThemeColor(requireContext(), R.attr.textColorSecondary));
+        mFilterStatus.setTextColor(Utils.getThemeColor(requireContext(), R.attr.textColorSecondary));
         mInfoRow = binding.infoRow;
         mImage = binding.programImage;
         mChannels = binding.channels;
@@ -592,7 +592,7 @@ public class LiveTvGuideFragment extends Fragment implements LiveTvGuide, View.O
 
             mChannelStatus.setText(displayedChannels+" of "+mAllChannels.size()+" channels");
             mFilterStatus.setText(mFilters.toString() + " for "+getGuideHours()+" hours");
-            mFilterStatus.setTextColor(mFilters.any() ? Color.WHITE : Color.GRAY);
+            mFilterStatus.setTextColor(Utils.getThemeColor(requireContext(), mFilters.any() ? R.attr.textColorPrimary : R.attr.textColorSecondary));
 
             mResetButton.setVisibility(mCurrentGuideStart.isAfter(LocalDateTime.now()) ? View.VISIBLE : View.GONE); // show reset button if paged ahead
 

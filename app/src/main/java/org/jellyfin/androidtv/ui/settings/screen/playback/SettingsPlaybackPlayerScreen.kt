@@ -17,7 +17,7 @@ import org.jellyfin.androidtv.BuildConfig
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.data.repository.ExternalAppRepository
 import org.jellyfin.androidtv.preference.UserPreferences
-import org.jellyfin.androidtv.ui.base.LocalShapes
+import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.form.RadioButton
 import org.jellyfin.androidtv.ui.base.list.ListButton
@@ -60,7 +60,7 @@ fun SettingsPlaybackPlayerScreen() {
 						contentDescription = null,
 						modifier = Modifier
 							.size(32.dp)
-							.clip(LocalShapes.current.small)
+							.clip(JellyfinTheme.shapes.small)
 					)
 				},
 				headingContent = { Text(stringResource(R.string.app_name)) },
@@ -84,7 +84,7 @@ fun SettingsPlaybackPlayerScreen() {
 						contentDescription = null,
 						modifier = Modifier
 							.size(32.dp)
-							.clip(LocalShapes.current.small)
+							.clip(JellyfinTheme.shapes.small)
 					)
 				},
 				headingContent = { Text("New video player") },
@@ -121,7 +121,7 @@ fun SettingsPlaybackPlayerScreen() {
 						contentDescription = null,
 						modifier = Modifier
 							.size(32.dp)
-							.clip(LocalShapes.current.small)
+							.clip(JellyfinTheme.shapes.small)
 					)
 				},
 				headingContent = { Text(displayName) },

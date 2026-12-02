@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Erg: alert dialog window in the theme's surface color and card corners -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="16dp">
+    <shape android:shape="rectangle">
+        <solid android:color="?attr/surfaceColor" />
+        <corners android:radius="?attr/cardRounding" />
+    </shape>
+</inset>

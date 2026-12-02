@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.preference.constant.AppTheme
 import org.jellyfin.design.Tokens
+import org.jellyfin.androidtv.util.style
 import org.koin.mp.KoinPlatform
 
 fun colorScheme(): ColorScheme = ColorScheme(
@@ -153,7 +154,10 @@ fun gruvboxColorScheme(): ColorScheme = ColorScheme(
 fun colorSchemeFor(theme: AppTheme): ColorScheme = when (theme) {
 	AppTheme.GRUVBOX -> gruvboxColorScheme()
 	AppTheme.GRUVBOX_BLACK -> gruvboxColorScheme().copy(background = Color.Black, scrim = Color(0xAB000000))
-	else -> colorScheme()
+	// Erg: every other theme gets Compose colors read from its XML theme
+	else -> KoinPlatform.getKoinOrNull()?.getOrNull<android.content.Context>()
+		?.let { context -> runCatching { xmlThemeColorScheme(context, theme.style) }.getOrNull() }
+		?: colorScheme()
 }
 
 private val schemeCache = mutableMapOf<AppTheme, ColorScheme>()

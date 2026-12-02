@@ -369,14 +369,14 @@ private fun CardViewHolderContent(
 								Box(
 									modifier = Modifier
 										.fillMaxWidth()
-										.background(Tokens.Color.colorBluegrey900.copy(alpha = 0.6f), JellyfinTheme.shapes.extraSmall),
+										.background(JellyfinTheme.colorScheme.surface.copy(alpha = 0.75f)),
 								) {
 									Text(
 										text = title,
 										maxLines = 1,
 										overflow = TextOverflow.Ellipsis,
 										textAlign = TextAlign.Center,
-										color = Tokens.Color.colorWhite,
+										color = JellyfinTheme.colorScheme.text,
 										modifier = Modifier
 											.then(focusModifier)
 											.padding(Tokens.Space.spaceXs),

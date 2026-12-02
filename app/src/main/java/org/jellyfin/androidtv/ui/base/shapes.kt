@@ -23,4 +23,21 @@ data class Shapes(
 	val extraLarge: CornerBasedShape = ShapeDefaults.ExtraLarge,
 )
 
-val LocalShapes = staticCompositionLocalOf { Shapes() }
+/** Erg: all square, used while the card corner setting is Square (the default). */
+private val SquareShapes = RoundedCornerShape(0.dp).let { Shapes(it, it, it, it, it) }
+
+/**
+ * Erg: panels, settings rows, popovers and dialogs follow Settings > Customization > Card corners:
+ * square when cards are square, the original rounded set otherwise.
+ */
+internal fun currentAppShapes(): Shapes {
+	val style = org.jellyfin.androidtv.ui.composable.item.CornerTarget.CARDS.picked.value
+		?: runCatching {
+			org.koin.mp.KoinPlatform.getKoinOrNull()?.getOrNull<org.jellyfin.androidtv.preference.UserPreferences>()
+				?.get(org.jellyfin.androidtv.preference.UserPreferences.cardCorners)
+		}.getOrNull()
+	return if (style == null || style == org.jellyfin.androidtv.preference.constant.CornerStyle.SQUARE) SquareShapes else Shapes()
+}
+
+/** Set by [JellyfinTheme]; when absent the card corner setting decides. */
+val LocalShapes = staticCompositionLocalOf<Shapes?> { null }

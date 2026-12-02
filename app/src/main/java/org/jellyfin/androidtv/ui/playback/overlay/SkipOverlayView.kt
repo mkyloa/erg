@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -22,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.AbstractComposeView
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
@@ -48,8 +46,8 @@ fun SkipOverlayComposable(
 		AnimatedVisibility(visible, enter = fadeIn(), exit = fadeOut()) {
 			Row(
 				modifier = Modifier
-					.clip(RoundedCornerShape(6.dp))
-					.background(colorResource(R.color.popup_menu_background).copy(alpha = 0.6f))
+					.clip(org.jellyfin.androidtv.ui.composable.item.rememberButtonShape())
+					.background(org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.surface.copy(alpha = 0.85f))
 					.padding(10.dp),
 				horizontalArrangement = Arrangement.spacedBy(8.dp),
 				verticalAlignment = Alignment.CenterVertically,
@@ -61,7 +59,7 @@ fun SkipOverlayComposable(
 
 				Text(
 					text = stringResource(R.string.segment_action_skip),
-					color = colorResource(R.color.button_default_normal_text),
+					color = org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.text,
 					fontSize = 18.sp,
 				)
 			}

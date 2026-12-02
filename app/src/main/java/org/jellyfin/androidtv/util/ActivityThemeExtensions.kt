@@ -12,7 +12,7 @@ import timber.log.Timber
 /**
  * Getter to get the style resource for a given theme.
  */
-private val AppTheme.style
+internal val AppTheme.style
 	get() = when (this) {
 		AppTheme.GRUVBOX -> R.style.Theme_Jellyfin_Gruvbox
 		AppTheme.GRUVBOX_BLACK -> R.style.Theme_Jellyfin_Gruvbox_Black

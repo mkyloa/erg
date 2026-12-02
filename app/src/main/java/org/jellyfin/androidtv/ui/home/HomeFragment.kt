@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -286,7 +285,7 @@ class HomeFragment : Fragment() {
                     // Carousel-shaped placeholder instead of a spinner
                     org.jellyfin.androidtv.ui.composable.SkeletonHero(
                         modifier = Modifier.fillMaxSize(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = org.jellyfin.androidtv.ui.composable.item.rememberBannerShape(),
                     )
                 }
                 is CarouselUiState.Success -> {
@@ -328,14 +327,10 @@ class HomeFragment : Fragment() {
                     ) {
                         Box(
                             modifier = Modifier
-                                .background(
-                                    Color.Transparent.copy(alpha = 0.1f),
-                                    shape = RoundedCornerShape(12.dp)
-                                )
                                 .border(
                                     width = 1.dp,
                                     color = org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.text,
-                                    shape = RoundedCornerShape(6.dp)
+                                    shape = org.jellyfin.androidtv.ui.composable.item.rememberButtonShape()
                                 )
                                 .padding(horizontal = 20.dp, vertical = 16.dp)
                         ) {
@@ -359,17 +354,16 @@ class HomeFragment : Fragment() {
                         Column(
                             horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
                         ) {
-                            androidx.compose.material3.Text(
+                            org.jellyfin.androidtv.ui.base.Text(
                                 text = androidx.compose.ui.res.stringResource(org.jellyfin.androidtv.R.string.erg_featured_failed),
-                                style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
-                                color = androidx.compose.material3.MaterialTheme.colorScheme.error
+                                color = org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.error,
                             )
 
-                            androidx.compose.material3.TextButton(
+                            org.jellyfin.androidtv.ui.base.button.Button(
                                 onClick = { carouselViewModel.refresh() },
                                 modifier = Modifier.padding(top = 16.dp)
                             ) {
-                                androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(org.jellyfin.androidtv.R.string.erg_retry))
+                                org.jellyfin.androidtv.ui.base.Text(androidx.compose.ui.res.stringResource(org.jellyfin.androidtv.R.string.erg_retry))
                             }
                         }
                     }

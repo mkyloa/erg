@@ -12,7 +12,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.unit.dp
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
-import org.jellyfin.androidtv.ui.base.LocalShapes
 import org.jellyfin.design.Tokens
 
 @Composable
@@ -23,7 +22,7 @@ fun SettingsLayout(
 	Box(
 		modifier = modifier
 			.padding(Tokens.Space.spaceMd)
-			.clip(LocalShapes.current.large)
+			.clip(JellyfinTheme.shapes.large)
 			.background(JellyfinTheme.colorScheme.surface)
 			.width(350.dp)
 			.fillMaxHeight()

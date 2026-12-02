@@ -1,37 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Erg: subtitle language dropdown rows in the theme's popup and highlight colors -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Selected state (most important for spinner dropdown) -->
     <item android:state_selected="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/transparent" />
+            <solid android:color="?attr/buttonDefaultHighlightBackground" />
+            <stroke android:width="2dp" android:color="?attr/textColorPrimary" />
         </shape>
     </item>
-
-    <!-- Activated state (also used for selection) -->
-    <item android:state_activated="true">
-        <shape android:shape="rectangle">
-            <solid android:color="?attr/colorPrimary" />
-        </shape>
-    </item>
-
-    <!-- Focused state -->
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/colorAccent" />
+            <solid android:color="?attr/buttonDefaultHighlightBackground" />
+            <stroke android:width="2dp" android:color="?attr/textColorPrimary" />
         </shape>
     </item>
-
-    <!-- Pressed state -->
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
-            <solid android:color="#80FFFFFF" />
+            <solid android:color="?attr/buttonDefaultHighlightBackground" />
         </shape>
     </item>
-
-    <!-- Default state -->
+    <item android:state_activated="true">
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/buttonDefaultNormalBackground" />
+        </shape>
+    </item>
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/black" />
+            <solid android:color="?attr/popupMenuBackground" />
         </shape>
     </item>
 </selector>

@@ -46,7 +46,7 @@ fun SubtitleStylePreview(
 		edgeColor = subtitleTextStrokeColor.toInt(),
 		typeface = TypefaceCompat.create(context, Typeface.DEFAULT, subtitlesTextWeight, false),
 		modifier = Modifier
-			.background(Tokens.Color.colorBluegrey800, JellyfinTheme.shapes.large)
+			.background(JellyfinTheme.colorScheme.surface, JellyfinTheme.shapes.large)
 			.fillMaxWidth()
 			.height(subtitlesTextSize * 3.dp)
 			.clip(JellyfinTheme.shapes.large)

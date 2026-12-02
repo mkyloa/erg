@@ -14,7 +14,8 @@ import androidx.compose.ui.unit.dp
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
 
 object IconButtonDefaults {
-	val Shape: Shape = ButtonDefaults.Shape
+	val Shape: Shape
+		@Composable get() = ButtonDefaults.Shape
 	val ContentPadding: PaddingValues = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
 
 	@ReadOnlyComposable

@@ -3,8 +3,6 @@
     <color name="text_primary">#FFFFFF</color>
     <color name="text_secondary">#CCCCCC</color>
     <color name="button_text">#FFFFFF</color>
-    <color name="input_text">#FFFFFF</color>
-    <color name="input_hint">#CCCCCC</color>
     <!-- Base Colors -->
     <color name="jellyfin_blue">#00a4dc</color>
     <color name="jellyfin_purple">#aa5cc3</color>
@@ -60,9 +58,6 @@
     <color name="red_gradient_end">#900d10</color>
 
     <!-- Live TV Colors -->
-    <color name="channel_scroller_bg">#0D1212</color>
-    <color name="program_scroller_bg">#050707</color>
-    <color name="timeline_bg">#201b1c</color>
 
     <!-- ProgramGridCell Background Colors -->
     <color name="guide_movie_bg">#19461255</color>

@@ -10,7 +10,7 @@
         android:layout_height="match_parent"
         android:id="@+id/channelScroller"
         android:layout_gravity="top|start|center"
-        android:background="@color/channel_scroller_bg"
+        android:background="?attr/surfaceColor"
         android:layout_marginTop="210sp"
         android:focusable="false"
         android:focusableInTouchMode="false"
@@ -29,7 +29,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:id="@+id/programVScroller"
-        android:background="@color/program_scroller_bg"
+        android:background="?attr/defaultBackground"
         android:layout_alignTop="@+id/channelScroller"
         android:layout_toEndOf="@+id/channelScroller"
         android:layout_alignBottom="@+id/channelScroller">
@@ -56,7 +56,7 @@
         android:layout_above="@+id/programVScroller"
         android:layout_toEndOf="@+id/channelScroller"
         android:focusable="false"
-        android:background="@color/timeline_bg"
+        android:background="?attr/surfaceColor"
         android:focusableInTouchMode="false">
 
         <LinearLayout
@@ -75,7 +75,7 @@
         android:layout_above="@+id/programVScroller"
         android:layout_toStartOf="@+id/timelineHScroller"
         android:layout_alignParentStart="true"
-        android:background="@color/timeline_bg"
+        android:background="?attr/surfaceColor"
         android:gravity="center"
         android:textSize="14sp" />
 

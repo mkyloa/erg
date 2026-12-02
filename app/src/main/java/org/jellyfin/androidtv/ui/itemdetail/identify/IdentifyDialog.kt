@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -229,7 +228,7 @@ private fun IdentifyDialog(
 			modifier = Modifier
 				.width(640.dp)
 				.heightIn(max = 620.dp)
-				.background(JellyfinTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+				.background(JellyfinTheme.colorScheme.surface, JellyfinTheme.shapes.large)
 				.padding(28.dp),
 			verticalArrangement = Arrangement.spacedBy(14.dp),
 		) {
@@ -380,7 +379,7 @@ private fun ResultList(results: List<RemoteSearchResult>, onPick: (RemoteSearchR
 					Box(
 						Modifier
 							.size(width = 48.dp, height = 72.dp)
-							.clip(RoundedCornerShape(4.dp))
+							.clip(org.jellyfin.androidtv.ui.composable.item.rememberCardShape())
 							.background(JellyfinTheme.colorScheme.background),
 						contentAlignment = Alignment.Center,
 					) {

@@ -187,7 +187,7 @@ public class TvManager {
         TextView channel = new TextView(context);
         channel.setText(program.getChannelName());
         channel.setTypeface(null, Typeface.BOLD);
-        channel.setTextColor(context.getResources().getColor(android.R.color.holo_blue_light));
+        channel.setTextColor(Utils.getThemeColor(context, R.attr.textColorPrimary));
         timelineRow.addView(channel);
         TextView datetime = new TextView(context);
         datetime.setText(new StringBuilder()

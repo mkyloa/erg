@@ -5,7 +5,7 @@
             <solid android:color="#00000000" />
             <stroke 
                 android:width="2dp"
-                android:color="#FFFFFF" />
+                android:color="?attr/focusBorderColor" />
         </shape>
     </item>
     <item android:state_focused="true" android:state_pressed="true">
@@ -13,7 +13,7 @@
             <solid android:color="#00000000" />
             <stroke 
                 android:width="2dp"
-                android:color="#FFFFFF" />
+                android:color="?attr/focusBorderColor" />
         </shape>
     </item>
     <item android:state_focused="false" android:state_pressed="true">

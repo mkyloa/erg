@@ -113,7 +113,7 @@ public class LiveProgramDetailPopup {
                     // cancel button
                     Button cancel = new Button(mContext);
                     cancel.setText(mContext.getResources().getString(R.string.lbl_cancel_recording));
-                    cancel.setTextColor(Color.WHITE);
+                    cancel.setTextColor(Utils.getThemeColor(mContext, R.attr.textColorPrimary));
                     cancel.setBackgroundResource(R.drawable.jellyfin_button);
                     cancel.setOnClickListener(new View.OnClickListener() {
                         @Override
@@ -135,7 +135,7 @@ public class LiveProgramDetailPopup {
                     // record button
                     Button rec = new Button(mContext);
                     rec.setText(mContext.getResources().getString(R.string.lbl_record));
-                    rec.setTextColor(Color.WHITE);
+                    rec.setTextColor(Utils.getThemeColor(mContext, R.attr.textColorPrimary));
                     rec.setBackgroundResource(R.drawable.jellyfin_button);
                     rec.setOnClickListener(new View.OnClickListener() {
                         @Override
@@ -161,7 +161,7 @@ public class LiveProgramDetailPopup {
                         // cancel series button
                         Button cancel = new Button(mContext);
                         cancel.setText(mContext.getResources().getString(R.string.lbl_cancel_series));
-                        cancel.setTextColor(Color.WHITE);
+                        cancel.setTextColor(Utils.getThemeColor(mContext, R.attr.textColorPrimary));
                         cancel.setBackgroundResource(R.drawable.jellyfin_button);
                         cancel.setOnClickListener(new View.OnClickListener() {
                             @Override
@@ -190,7 +190,7 @@ public class LiveProgramDetailPopup {
                         // record series button
                         Button rec = new Button(mContext);
                         rec.setText(mContext.getResources().getString(R.string.lbl_record_series));
-                        rec.setTextColor(Color.WHITE);
+                        rec.setTextColor(Utils.getThemeColor(mContext, R.attr.textColorPrimary));
                         rec.setBackgroundResource(R.drawable.jellyfin_button);
                         rec.setOnClickListener(new View.OnClickListener() {
                             @Override
@@ -213,7 +213,7 @@ public class LiveProgramDetailPopup {
                     // manage series button
                     mSeriesSettingsButton = new Button(mContext);
                     mSeriesSettingsButton.setText(mContext.getResources().getString(R.string.lbl_series_settings));
-                    mSeriesSettingsButton.setTextColor(Color.WHITE);
+                    mSeriesSettingsButton.setTextColor(Utils.getThemeColor(mContext, R.attr.textColorPrimary));
                     mSeriesSettingsButton.setBackgroundResource(R.drawable.jellyfin_button);
                     mSeriesSettingsButton.setVisibility(mProgram.getSeriesTimerId() != null ? View.VISIBLE : View.GONE);
                     mSeriesSettingsButton.setOnClickListener(new View.OnClickListener() {
@@ -289,7 +289,7 @@ public class LiveProgramDetailPopup {
     private Button addButton(LinearLayout layout, int stringResource) {
         Button btn = new Button(mContext);
         btn.setText(mContext.getResources().getString(stringResource));
-        btn.setTextColor(Color.WHITE);
+        btn.setTextColor(Utils.getThemeColor(mContext, R.attr.textColorPrimary));
         btn.setBackgroundResource(R.drawable.jellyfin_button);
         layout.addView(btn);
         return btn;

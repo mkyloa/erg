@@ -62,6 +62,15 @@ object Utils : KoinComponent {
 		return themeColor
 	}
 
+	/** Erg: a dimension attribute from the theme, in pixels (0 when the theme doesn't set it). */
+	@JvmStatic
+	fun getThemeDimension(context: Context, resourceId: Int): Float {
+		val styledAttributes = context.theme.obtainStyledAttributes(intArrayOf(resourceId))
+		val dimension = styledAttributes.getDimension(0, 0f)
+		styledAttributes.recycle()
+		return dimension
+	}
+
 	@JvmStatic
 	fun getSafeSeekPosition(position: Long, duration: Long): Long = when {
 		position >= duration -> (duration - 1000).coerceAtLeast(0)

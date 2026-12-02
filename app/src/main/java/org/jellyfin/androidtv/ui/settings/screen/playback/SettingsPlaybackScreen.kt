@@ -16,8 +16,8 @@ import coil3.compose.rememberAsyncImagePainter
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.data.repository.ExternalAppRepository
 import org.jellyfin.androidtv.preference.UserPreferences
+import org.jellyfin.androidtv.ui.base.JellyfinTheme
 import org.jellyfin.androidtv.ui.base.Icon
-import org.jellyfin.androidtv.ui.base.LocalShapes
 import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.base.list.ListButton
 import org.jellyfin.androidtv.ui.base.list.ListSection
@@ -64,7 +64,7 @@ fun SettingsPlaybackScreen() {
 						contentDescription = null,
 						modifier = Modifier
 							.size(24.dp)
-							.clip(LocalShapes.current.small)
+							.clip(JellyfinTheme.shapes.small)
 					)
 				},
 				onClick = { router.push(Routes.PLAYBACK_PLAYER) },

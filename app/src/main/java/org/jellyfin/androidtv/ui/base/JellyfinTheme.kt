@@ -32,5 +32,5 @@ object JellyfinTheme {
 		@Composable @ReadOnlyComposable get() = LocalTypography.current
 
 	val shapes: Shapes
-		@Composable @ReadOnlyComposable get() = LocalShapes.current
+		@Composable @ReadOnlyComposable get() = LocalShapes.current ?: currentAppShapes()
 }

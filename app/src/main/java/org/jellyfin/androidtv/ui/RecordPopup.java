@@ -237,7 +237,7 @@ public class RecordPopup {
         TextView channel = new TextView(mContext);
         channel.setText(program.getChannelName());
         channel.setTypeface(null, Typeface.BOLD);
-        channel.setTextColor(mContext.getResources().getColor(android.R.color.holo_blue_light));
+        channel.setTextColor(Utils.getThemeColor(mContext, R.attr.textColorPrimary));
         timelineRow.addView(channel);
         TextView datetime = new TextView(mContext);
         datetime.setText(new StringBuilder()

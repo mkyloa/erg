@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -58,7 +57,7 @@ fun ErgUpdatePrompt() {
 		Column(
 			modifier = Modifier
 				.width(520.dp)
-				.background(JellyfinTheme.colorScheme.surface, RoundedCornerShape(16.dp))
+				.background(JellyfinTheme.colorScheme.surface, JellyfinTheme.shapes.large)
 				.padding(28.dp),
 			verticalArrangement = Arrangement.spacedBy(12.dp),
 		) {
