@@ -55,7 +55,7 @@ import org.jellyfin.androidtv.preference.UserPreferences;
 import org.jellyfin.androidtv.preference.constant.ClockBehavior;
 import org.jellyfin.androidtv.ui.RecordPopup;
 import org.jellyfin.androidtv.ui.RecordingIndicatorView;
-import org.jellyfin.androidtv.ui.SubtitleManagementPopup;
+import org.jellyfin.androidtv.ui.itemdetail.subtitles.SubtitleSearchDialogKt;
 import org.jellyfin.androidtv.ui.itemdetail.identify.Identify;
 import org.jellyfin.androidtv.ui.itemdetail.identify.IdentifyDialogKt;
 import org.jellyfin.androidtv.ui.shared.buttons.DetailButton;
@@ -1140,7 +1140,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                 getString(R.string.pref_subtitles), new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        interactWithServerPlugin();
+                        showSubtitleSearch();
                     }
                 });
             mDetailsOverviewRow.addAction(pluginButton);
@@ -1345,19 +1345,16 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         KoinJavaComponent.<PlaybackLauncher>get(PlaybackLauncher.class).launch(getContext(), items, pos);
     }
 
-    private void interactWithServerPlugin() {
+    private void showSubtitleSearch() {
         if (mBaseItem == null || mBaseItem.getId() == null) {
             Utils.showToast(requireContext(), "Item not available");
             return;
         }
 
-        SubtitleManagementPopup popup = new SubtitleManagementPopup(
-            requireContext(),
-            getLifecycle(),
-            mRowsFragment.getView(),
-            mBaseItem
-        );
-        popup.show();
+        SubtitleSearchDialogKt.showSubtitleSearchDialog(this, mBaseItem, () -> {
+            refreshItemDetails();
+            return kotlin.Unit.INSTANCE;
+        });
     }
 
     /** Redraws the action buttons, e.g. after one appeared once a lookup finished. */
@@ -1377,7 +1374,6 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                 if (mDorPresenter != null && mDetailsOverviewRow != null) {
                     mDorPresenter.getViewHolder().setItem(mDetailsOverviewRow);
                 }
-                Utils.showToast(requireContext(), "Item details refreshed");
             }
             return null;
         });

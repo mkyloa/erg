@@ -1375,4 +1375,25 @@
     <string name="erg_identify_back">Back</string>
     <string name="erg_identify_applying">Applying %1$s and refreshing metadata…</string>
     <string name="erg_identify_done">%1$s identified</string>
+    <string name="erg_subtitles_title">Subtitles for %1$s</string>
+    <string name="erg_subtitles_current">On this item now</string>
+    <string name="erg_subtitles_none">No subtitles yet</string>
+    <string name="erg_subtitles_language">Language</string>
+    <string name="erg_subtitles_pick_language">Pick a language</string>
+    <string name="erg_subtitles_perfect_only">Exact matches only</string>
+    <string name="erg_subtitles_perfect_only_hint">Only subtitles made for this exact file</string>
+    <string name="erg_subtitles_search">Search</string>
+    <string name="erg_subtitles_close">Close</string>
+    <string name="erg_subtitles_searching">Searching for %1$s subtitles…</string>
+    <string name="erg_subtitles_pick">%1$d found. Pick one to download</string>
+    <string name="erg_subtitles_no_results">No %1$s subtitles found. Try another language or turn off exact matches. If nothing ever turns up, check that a subtitle provider (such as the OpenSubtitles plugin) is installed and enabled for this library on the server.</string>
+    <string name="erg_subtitles_downloading">Downloading %1$s…</string>
+    <string name="erg_subtitles_downloaded">Downloaded %1$s</string>
+    <string name="erg_subtitles_forbidden">Your account isn\'t allowed to manage subtitles. A server administrator can turn on \"Allow subtitle management\" for your user.</string>
+    <string name="erg_subtitles_not_found">The server couldn\'t find this item or subtitle.</string>
+    <string name="erg_subtitles_failed">Something went wrong: %1$s</string>
+    <string name="erg_subtitles_hash_match">Matches this file</string>
+    <string name="erg_subtitles_hearing_impaired">Hearing impaired</string>
+    <string name="erg_subtitles_forced">Forced</string>
+    <string name="erg_subtitles_machine_translated">Machine translated</string>
 </resources>
