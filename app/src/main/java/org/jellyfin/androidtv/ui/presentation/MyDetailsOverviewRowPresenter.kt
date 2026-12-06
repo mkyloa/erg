@@ -95,6 +95,18 @@ class MyDetailsOverviewRowPresenter(
 
 		private fun bindTitle(row: MyDetailsOverviewRow) {
 			binding.fdTitle.text = row.item.name
+
+			val logoUrl = row.logoUrl
+			if (logoUrl != null) {
+				binding.fdTitle.isVisible = false
+				binding.fdLogo.contentDescription = row.item.name
+				binding.fdLogo.isVisible = true
+				binding.fdLogo.load(logoUrl, null, null, 1.0, 32)
+			} else {
+				binding.fdLogo.isVisible = false
+				binding.fdLogo.setImageDrawable(null)
+				binding.fdTitle.isVisible = true
+			}
 		}
 
 		private fun bindInfo(row: MyDetailsOverviewRow) {

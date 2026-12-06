@@ -72,6 +72,27 @@
             app:layout_constraintTop_toTopOf="parent"
             tools:text="fdTitle" />
 
+        <!-- Erg: shown in place of fdTitle when the item has a logo -->
+        <org.jellyfin.androidtv.ui.AsyncImageView
+            android:id="@+id/fdLogo"
+            android:layout_width="400dp"
+            android:layout_height="70dp"
+            android:layout_marginTop="52dp"
+            android:focusable="false"
+            android:scaleType="fitStart"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="@+id/guide_left_end"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- Below whichever of the title or logo is showing -->
+        <androidx.constraintlayout.widget.Barrier
+            android:id="@+id/titleBarrier"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:barrierAllowsGoneWidgets="false"
+            app:barrierDirection="bottom"
+            app:constraint_referenced_ids="fdTitle,fdLogo" />
+
         <LinearLayout
             android:id="@+id/fdMainInfoRow"
             android:layout_width="0dp"
@@ -98,7 +119,7 @@
             android:textColor="?attr/textColorPrimary"
             android:textSize="14sp"
             app:layout_constraintStart_toStartOf="@+id/guide_left_end"
-            app:layout_constraintTop_toBottomOf="@+id/fdTitle"
+            app:layout_constraintTop_toBottomOf="@+id/titleBarrier"
             tools:text="Runtime • 2h 30min  •  Rating • 8.5  •  Year • 2023" />
 
         <TextView
@@ -110,7 +131,7 @@
             android:textColor="?attr/textColorPrimary"
             android:textSize="14sp"
             app:layout_constraintStart_toStartOf="@+id/guide_left_end"
-            app:layout_constraintTop_toBottomOf="@+id/fdTitle"
+            app:layout_constraintTop_toBottomOf="@+id/titleBarrier"
             tools:text="fdGenreRow" />
 
         <org.jellyfin.androidtv.ui.ExpandableTextView

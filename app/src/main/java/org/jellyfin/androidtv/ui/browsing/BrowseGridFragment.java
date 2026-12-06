@@ -118,6 +118,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
     private final Lazy<ItemLauncher> itemLauncher = inject(ItemLauncher.class);
     private final Lazy<KeyProcessor> keyProcessor = inject(KeyProcessor.class);
     private final Lazy<ApiClient> api = inject(ApiClient.class);
+    private final Lazy<ImageHelper> imageHelper = inject(ImageHelper.class);
 
     private int mCardsScreenEst = 0;
     private int mCardsScreenStride = 0;
@@ -278,12 +279,37 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
 
     public void setItem(BaseRowItem item) {
         if (item != null) {
-            binding.title.setText(item.getFullName(requireContext()));
+            showLogoOrTitle(item, item.getFullName(requireContext()));
             InfoLayoutHelper.addInfoRow(requireContext(), item.getBaseItem(), binding.infoRow, true);
         } else {
-            binding.title.setText("");
+            showTitle("");
             binding.infoRow.removeAllViews();
         }
+    }
+
+    /**
+     * Show the item's logo (its own or its series') in place of the text title. The title stays
+     * in the layout, invisible, so the logo takes its exact space and nothing below it moves.
+     */
+    private void showLogoOrTitle(BaseRowItem item, String title) {
+        String logoUrl = imageHelper.getValue().getLogoImageUrl(item.getBaseItem(), 800);
+        if (logoUrl == null) {
+            showTitle(title);
+            return;
+        }
+
+        binding.title.setText(title);
+        binding.title.setVisibility(View.INVISIBLE);
+        binding.logo.setContentDescription(title);
+        binding.logo.setVisibility(View.VISIBLE);
+        binding.logo.load(logoUrl, null, null, 1.0, 32);
+    }
+
+    private void showTitle(String title) {
+        binding.logo.setVisibility(View.GONE);
+        binding.logo.setImageDrawable(null);
+        binding.title.setText(title);
+        binding.title.setVisibility(View.VISIBLE);
     }
 
     public class SortOption {
@@ -679,7 +705,7 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
                         if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED))
                             return;
 
-                        binding.title.setText(mFolder.getName());
+                        showTitle(mFolder.getName());
                     }, 500);
                 } else if (mGridView != null) {
                     mGridView.setFocusable(true);
@@ -927,12 +953,12 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
             mHandler.removeCallbacks(mDelayedSetItem);
             if (!(item instanceof BaseRowItem)) {
                 mCurrentItem = null;
-                binding.title.setText(mainTitle);
+                showTitle(mainTitle);
                 //fill in default background
                 backgroundService.getValue().clearBackgrounds();
             } else {
                 mCurrentItem = (BaseRowItem) item;
-                binding.title.setText(mCurrentItem.getName(requireContext()));
+                showLogoOrTitle(mCurrentItem, mCurrentItem.getName(requireContext()));
                 binding.infoRow.removeAllViews();
                 mHandler.postDelayed(mDelayedSetItem, VIEW_SELECT_UPDATE_DELAY);
 

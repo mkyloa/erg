@@ -29,6 +29,18 @@
         android:maxLines="1"
         android:textSize="32sp" />
 
+    <!-- Shown over the title, at the same height, when the focused item has a logo -->
+    <org.jellyfin.androidtv.ui.AsyncImageView
+        android:id="@+id/logo"
+        android:layout_width="400dp"
+        android:layout_height="0dp"
+        android:layout_alignStart="@+id/title"
+        android:layout_alignTop="@+id/title"
+        android:layout_alignBottom="@+id/title"
+        android:focusable="false"
+        android:scaleType="fitStart"
+        android:visibility="gone" />
+
     <LinearLayout
         android:orientation="horizontal"
         android:layout_width="wrap_content"

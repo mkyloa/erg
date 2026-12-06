@@ -38,6 +38,7 @@ import org.jellyfin.androidtv.data.querying.GetUserViewsRequest;
 import org.jellyfin.androidtv.data.repository.CustomMessageRepository;
 import org.jellyfin.androidtv.data.service.BackgroundService;
 import org.jellyfin.androidtv.databinding.EnhancedDetailBrowseBinding;
+import org.jellyfin.androidtv.ui.AsyncImageView;
 import org.jellyfin.androidtv.ui.GridButton;
 import org.jellyfin.androidtv.ui.itemhandling.BaseRowItem;
 import org.jellyfin.androidtv.ui.itemhandling.GridButtonBaseRowItem;
@@ -52,6 +53,7 @@ import org.jellyfin.androidtv.ui.presentation.GridButtonPresenter;
 import org.jellyfin.androidtv.ui.presentation.MutableObjectAdapter;
 import org.jellyfin.androidtv.ui.presentation.PositionableListRowPresenter;
 import org.jellyfin.androidtv.util.CoroutineUtils;
+import org.jellyfin.androidtv.util.ImageHelper;
 import org.jellyfin.androidtv.util.InfoLayoutHelper;
 import org.jellyfin.androidtv.util.KeyProcessor;
 import org.jellyfin.androidtv.util.MarkdownRenderer;
@@ -69,6 +71,7 @@ import kotlinx.serialization.json.Json;
 
 public class EnhancedBrowseFragment extends Fragment implements RowLoader, View.OnKeyListener {
     protected TextView mTitle;
+    private AsyncImageView mLogo;
     private LinearLayout mInfoRow;
     private TextView mSummary;
 
@@ -106,6 +109,7 @@ public class EnhancedBrowseFragment extends Fragment implements RowLoader, View.
     private final Lazy<ItemLauncher> itemLauncher = inject(ItemLauncher.class);
     private final Lazy<KeyProcessor> keyProcessor = inject(KeyProcessor.class);
     private final Lazy<MediaManager> mediaManager = inject(MediaManager.class);
+    private final Lazy<ImageHelper> imageHelper = inject(ImageHelper.class);
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -123,6 +127,7 @@ public class EnhancedBrowseFragment extends Fragment implements RowLoader, View.
         EnhancedDetailBrowseBinding binding = EnhancedDetailBrowseBinding.inflate(inflater, container, false);
 
         mTitle = binding.title;
+        mLogo = binding.logo;
         mInfoRow = binding.infoRow;
         mSummary = binding.summary;
 
@@ -456,12 +461,38 @@ public class EnhancedBrowseFragment extends Fragment implements RowLoader, View.
         }
     }
 
+    /**
+     * Show the item's logo in place of the text title when it has one (its own or its series'),
+     * and fall back to the text title otherwise.
+     */
+    private void showLogoOrTitle(BaseRowItem rowItem) {
+        String name = rowItem.getName(requireContext());
+        String logoUrl = imageHelper.getValue().getLogoImageUrl(rowItem.getBaseItem(), 670);
+        if (logoUrl == null) {
+            showTitle(name);
+            return;
+        }
+
+        mTitle.setText(name);
+        mTitle.setVisibility(View.GONE);
+        mLogo.setContentDescription(name);
+        mLogo.setVisibility(View.VISIBLE);
+        mLogo.load(logoUrl, null, null, 1.0, 32);
+    }
+
+    private void showTitle(String title) {
+        mLogo.setVisibility(View.GONE);
+        mLogo.setImageDrawable(null);
+        mTitle.setText(title);
+        mTitle.setVisibility(View.VISIBLE);
+    }
+
     private final class ItemViewSelectedListener implements OnItemViewSelectedListener {
         @Override
         public void onItemSelected(Presenter.ViewHolder itemViewHolder, Object item,
                                    RowPresenter.ViewHolder rowViewHolder, Row row) {
             if (!(item instanceof BaseRowItem)) {
-                mTitle.setText(mFolder != null ? mFolder.getName() : "");
+                showTitle(mFolder != null ? mFolder.getName() : "");
                 mInfoRow.removeAllViews();
                 mSummary.setText("");
                 mCurrentItem = null;
@@ -477,7 +508,7 @@ public class EnhancedBrowseFragment extends Fragment implements RowLoader, View.
             mCurrentRow = (ListRow) row;
             mInfoRow.removeAllViews();
 
-            mTitle.setText(rowItem.getName(requireContext()));
+            showLogoOrTitle(rowItem);
 
             String summary = rowItem.getSummary(requireContext());
             if (summary != null)
