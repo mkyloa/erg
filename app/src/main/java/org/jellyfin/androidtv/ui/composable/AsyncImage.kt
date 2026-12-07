@@ -16,6 +16,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntSize
 import androidx.core.content.getSystemService
+import coil3.BitmapImage
 import coil3.ImageLoader
 import coil3.asImage
 import coil3.compose.asPainter
@@ -34,6 +35,9 @@ import kotlin.math.round
  * Erg: this used to wrap the view-based AsyncImageView in an AndroidView. Every card on home is a
  * ComposeView, and the nested Android view made each card re-lay-out and redraw on every frame
  * while the rows scrolled, which made scrolling stutter on TV hardware.
+ *
+ * [onLoaded] reports when the image has loaded and whether it is fully opaque, so a caller can
+ * stop painting whatever sits behind it.
  */
 @Composable
 fun AsyncImage(
@@ -44,6 +48,7 @@ fun AsyncImage(
 	aspectRatio: Float = 1f,
 	blurHashResolution: Int = 32,
 	scaleType: ImageView.ScaleType? = null,
+	onLoaded: ((opaque: Boolean) -> Unit)? = null,
 ) {
 	val context = LocalContext.current
 	val imageLoader = koinInject<ImageLoader>()
@@ -80,6 +85,9 @@ fun AsyncImage(
 		contentScale = contentScale,
 		alignment = alignment,
 		modifier = modifier,
+		onSuccess = onLoaded?.let { callback ->
+			{ state -> callback((state.result.image as? BitmapImage)?.bitmap?.hasAlpha() == false) }
+		},
 	)
 }
 

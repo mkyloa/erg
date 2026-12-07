@@ -87,7 +87,7 @@ object PinnedRows {
 
 		val base = GetItemsRequest(
 			userId = userId,
-			fields = ItemRepository.itemFields,
+			fields = ItemRepository.browseFields,
 			imageTypeLimit = 1,
 			enableTotalRecordCount = false,
 			limit = ITEM_LIMIT,

@@ -82,7 +82,7 @@ class HomeCuratedRows(
 						GetSimilarItemsRequest(
 							itemId = movie.id,
 							userId = userId,
-							fields = ItemRepository.itemFields,
+							fields = ItemRepository.browseFields,
 							limit = ITEM_LIMIT,
 						),
 						QueryType.SimilarMovies,
@@ -199,7 +199,7 @@ class HomeCuratedRows(
 				limit = ITEM_LIMIT,
 				imageTypeLimit = 1,
 				enableTotalRecordCount = false,
-				fields = ItemRepository.itemFields,
+				fields = ItemRepository.browseFields,
 			),
 			ITEM_LIMIT,
 			false,

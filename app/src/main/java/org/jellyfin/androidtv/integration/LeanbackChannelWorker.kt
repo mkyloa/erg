@@ -87,6 +87,9 @@ class LeanbackChannelWorker(
 				PERIODIC_UPDATE_REQUEST_NAME,
 				ExistingPeriodicWorkPolicy.UPDATE,
 				PeriodicWorkRequestBuilder<LeanbackChannelWorker>(1, TimeUnit.HOURS)
+					// Erg: the first run makes its own requests to the server, so it waits until the
+					// home screen has loaded instead of competing with it during startup.
+					.setInitialDelay(30, TimeUnit.SECONDS)
 					.setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.MINUTES)
 					.build()
 			).await()

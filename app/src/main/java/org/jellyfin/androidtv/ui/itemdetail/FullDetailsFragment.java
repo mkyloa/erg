@@ -171,6 +171,8 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         requireActivity().getWindowManager().getDefaultDisplay().getMetrics(mMetrics);
 
         mRowsFragment = new RowsSupportFragment();
+        // Erg: rows below the screen are built ahead of time
+        org.jellyfin.androidtv.ui.presentation.RowPrebuildKt.prebuildRows(mRowsFragment);
         getChildFragmentManager().beginTransaction().replace(R.id.rowsFragment, mRowsFragment).commit();
 
         mRowsFragment.setOnItemViewClickedListener(new ItemViewClickedListener());

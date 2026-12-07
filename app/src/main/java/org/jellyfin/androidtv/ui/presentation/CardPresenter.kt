@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -320,20 +321,32 @@ private fun CardViewHolderContent(
 		label = "card-focus-ring",
 	)
 
+	// Erg: the url of the image that currently covers the whole card with opaque pixels, if any.
+	// Holders are recycled, so this is compared with the url being shown rather than reset.
+	val coveringUrl = remember { mutableStateOf<String?>(null) }
+	val scaleType = displayConfig.scaleType ?: ImageView.ScaleType.CENTER_CROP
+	val imageUrl = if (image == null) null else {
+		val api = koinInject<ApiClient>()
+		image.getUrl(
+			api,
+			maxWidth = with(localDensity) { size.width.roundToPx() },
+			maxHeight = with(localDensity) { size.height.roundToPx() },
+		)
+	}
+
 	val card = @Composable {
 		ItemCard(
+			showSurface = { imageUrl == null || coveringUrl.value != imageUrl },
 			image = {
 				if (image != null) {
-					val api = koinInject<ApiClient>()
 					AsyncImage(
-						url = image.getUrl(
-							api,
-							maxWidth = with(localDensity) { size.width.roundToPx() },
-							maxHeight = with(localDensity) { size.height.roundToPx() },
-						),
+						url = imageUrl,
 						blurHash = image.blurHash,
 						aspectRatio = aspectRatio,
-						scaleType = displayConfig.scaleType ?: ImageView.ScaleType.CENTER_CROP,
+						scaleType = scaleType,
+						onLoaded = { opaque ->
+							coveringUrl.value = imageUrl.takeIf { opaque && scaleType == ImageView.ScaleType.CENTER_CROP }
+						},
 						modifier = Modifier
 							.fillMaxSize()
 					)

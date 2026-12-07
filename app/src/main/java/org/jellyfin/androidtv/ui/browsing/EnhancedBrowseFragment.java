@@ -143,6 +143,8 @@ public class EnhancedBrowseFragment extends Fragment implements RowLoader, View.
         }
 
         mRowsFragment.setAdapter(mRowsAdapter);
+        // Erg: rows below the screen are built ahead of time
+        org.jellyfin.androidtv.ui.presentation.RowPrebuildKt.prebuildRows(mRowsFragment);
 
         return binding.getRoot();
     }

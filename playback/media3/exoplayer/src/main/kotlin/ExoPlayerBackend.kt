@@ -72,7 +72,9 @@ class ExoPlayerBackend(
 		AssHandler(AssRenderType.OVERLAY_OPEN_GL)
 	}
 
-	private val exoPlayer by lazy {
+	// Erg: building the player starts its threads and codecs, so it waits for the first call that
+	// needs one. The calls that only reset or read state check exoPlayerLazy first.
+	private val exoPlayerLazy = lazy {
 		val dataSourceFactory = DefaultDataSource.Factory(
 			context,
 			exoPlayerOptions.baseDataSourceFactory,
@@ -148,6 +150,8 @@ class ExoPlayerBackend(
 			}
 	}
 
+	private val exoPlayer by exoPlayerLazy
+
 	inner class PlayerListener : Player.Listener {
 		override fun onIsPlayingChanged(isPlaying: Boolean) {
 			val state = when {
@@ -208,6 +212,7 @@ class ExoPlayerBackend(
 	): PlaySupportReport = exoPlayer.getPlaySupportReport(stream.toFormats())
 
 	override fun setSurfaceView(surfaceView: PlayerSurfaceView?) {
+		if (surfaceView == null && !exoPlayerLazy.isInitialized()) return
 		exoPlayer.setVideoSurfaceView(surfaceView?.surface)
 	}
 
@@ -303,7 +308,7 @@ class ExoPlayerBackend(
 	}
 
 	override fun stop() {
-		exoPlayer.stop()
+		if (exoPlayerLazy.isInitialized()) exoPlayer.stop()
 		currentStream = null
 	}
 
@@ -327,7 +332,7 @@ class ExoPlayerBackend(
 		exoPlayer.setPlaybackSpeed(speed)
 	}
 
-	override fun getPositionInfo(): PositionInfo = PositionInfo(
+	override fun getPositionInfo(): PositionInfo = if (!exoPlayerLazy.isInitialized()) PositionInfo.EMPTY else PositionInfo(
 		active = exoPlayer.currentPosition.milliseconds,
 		buffer = exoPlayer.bufferedPosition.milliseconds,
 		duration = lastKnownDuration ?: Duration.ZERO,
