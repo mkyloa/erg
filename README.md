@@ -72,6 +72,16 @@ Push a version tag and CI builds a signed APK and publishes a GitHub release:
 git tag v1.0.0 && git push origin v1.0.0
 ```
 
+Versions follow [Semantic Versioning](https://semver.org): `vMAJOR.MINOR.PATCH`. The number is chosen by what the release contains since the last one:
+
+| The release contains | Bump | Example |
+| --- | --- | --- |
+| Only fixes, performance work or internal changes | PATCH | `v0.2.6` → `v0.2.7` |
+| A new feature, setting or screen | MINOR, PATCH back to 0 | `v0.2.7` → `v0.3.0` |
+| A change that breaks existing installs: settings or sign-ins are lost, a feature is removed, or a newer server is required | MAJOR, the rest back to 0 | `v0.3.0` → `v1.0.0` |
+
+A suffix such as `v0.3.0-rc.1` publishes a pre-release, which the in-app updater skips. Each part must stay below 100, because the Android version code is built from them.
+
 The signing key lives outside the repo in `~/.config/erg/` and as Actions secrets (`KEYSTORE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). Keep a backup: without it, updates can't install over existing installs. To build a signed APK locally: `tools/release-local.sh 1.0.0`.
 
 ## Keeping up with upstream

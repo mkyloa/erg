@@ -2,6 +2,7 @@ name: App / Release
 
 # Push a tag like v1.0.0 to build a signed APK and publish it as a GitHub release.
 # The in-app updater reads the latest release from this repository.
+# Tags follow Semantic Versioning; the README's Releasing section says which part to bump.
 on:
   push:
     tags:
