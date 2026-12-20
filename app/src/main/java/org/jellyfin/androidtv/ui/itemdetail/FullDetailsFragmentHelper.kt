@@ -477,6 +477,8 @@ fun FullDetailsFragment.createSeerrMissingSeasonsButton(item: BaseItemDto): org.
 		tmdbId = id
 		button.setLabel(resources.getQuantityString(R.plurals.seerr_missing_seasons_n, missing.size, missing.size))
 		button.visibility = View.VISIBLE
+		// Erg: one more button; fold others into More if that takes the row past its budget
+		showMoreButtonIfNeeded()
 		// The button row only holds buttons that were visible when it was drawn
 		rebindActions()
 	}
