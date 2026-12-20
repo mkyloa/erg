@@ -85,8 +85,14 @@ class SearchFragment : Fragment() {
 	override fun onResume() {
 		super.onResume()
 		org.jellyfin.androidtv.ui.itemdetail.ThemeSongs.setAnyFragmentActive(true)
-
 	}
+
+	override fun onPause() {
+		super.onPause()
+		// Erg: without this, one visit to search blocked theme songs until the app restarted
+		org.jellyfin.androidtv.ui.itemdetail.ThemeSongs.setAnyFragmentActive(false)
+	}
+
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
 
