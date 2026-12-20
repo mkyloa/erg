@@ -161,7 +161,8 @@ class HomeFragment : Fragment() {
         super.onResume()
         isReadyForInteraction = true
 
-        _isCarouselPaused.value = false
+        // Erg: stay paused while the hero is collapsed (hidden); it unpauses when the hero returns
+        _isCarouselPaused.value = heroCollapsed
 
         refreshBackgroundState()
     }
