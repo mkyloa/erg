@@ -315,12 +315,23 @@ class SeerrClient(
 		throw SeerrException("Seerr redirected to ${location ?: "another address"}. Enter that address in Settings.")
 	}
 
-	/** Like execute(), but cancelling the coroutine aborts the request (timeouts, leaving a screen). */
+	/**
+	 * Like execute(), but cancelling the coroutine aborts the request (timeouts, leaving a screen).
+	 * Erg: the body is read here too, while cancelling still aborts the call. Reading it later with
+	 * a blocking call couldn't be cancelled, so a server that sent headers and then stalled held
+	 * callers (the home rows' 4 s limit) for the full read timeout. Seerr replies are small JSON.
+	 */
 	private suspend fun Call.await(): Response = suspendCancellableCoroutine { continuation ->
 		continuation.invokeOnCancellation { cancel() }
 		enqueue(object : Callback {
 			override fun onResponse(call: Call, response: Response) {
-				continuation.resume(response) { _, value, _ -> value.close() }
+				val buffered = try {
+					response.use { it.newBuilder().body(it.peekBody(Long.MAX_VALUE)).build() }
+				} catch (err: IOException) {
+					continuation.resumeWithException(err)
+					return
+				}
+				continuation.resume(buffered) { _, value, _ -> value.close() }
 			}
 
 			override fun onFailure(call: Call, e: IOException) {
