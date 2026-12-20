@@ -88,6 +88,8 @@ fun SearchScreen(
 	val searchResults by viewModel.searchResultsFlow.collectAsStateWithLifecycle()
 	val isSearching by viewModel.isSearching.collectAsStateWithLifecycle()
 	val seerrResults by viewModel.seerrResults.collectAsStateWithLifecycle()
+	val libraryFailed by viewModel.libraryFailed.collectAsStateWithLifecycle()
+	val seerrFailed by viewModel.seerrFailed.collectAsStateWithLifecycle()
 	val trending by viewModel.trending.collectAsStateWithLifecycle()
 
 	// Saveable so the query (and its results) are still there after visiting a result or Seerr
@@ -313,6 +315,8 @@ fun SearchScreen(
 					.weight(1f),
 				contentAlignment = Alignment.Center
 			) {
+				// Erg: a search that failed (server or Seerr unreachable) isn't "no results"
+				val failed = libraryFailed || seerrFailed
 				Column(
 					horizontalAlignment = Alignment.CenterHorizontally,
 					verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -324,15 +328,29 @@ fun SearchScreen(
 						modifier = Modifier.size(64.dp)
 					)
 					Text(
-						text = stringResource(R.string.no_results_found),
+						text = stringResource(if (failed) R.string.erg_search_failed else R.string.no_results_found),
 						color = org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.text,
 						style = MaterialTheme.typography.headlineSmall
 					)
 					Text(
-						text = stringResource(R.string.lbl_search_try),
+						text = stringResource(
+							when {
+								libraryFailed -> R.string.erg_search_failed_server
+								seerrFailed -> R.string.erg_search_failed_seerr
+								else -> R.string.lbl_search_try
+							}
+						),
 						color = org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.textMuted,
 						style = MaterialTheme.typography.bodyMedium
 					)
+					if (failed) {
+						org.jellyfin.androidtv.ui.base.button.Button(
+							onClick = { viewModel.retry(query) },
+							modifier = Modifier.padding(top = 8.dp),
+						) {
+							Text(stringResource(R.string.erg_retry))
+						}
+					}
 				}
 			}
 		}
