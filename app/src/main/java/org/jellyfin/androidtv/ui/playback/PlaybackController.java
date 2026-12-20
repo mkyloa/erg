@@ -88,6 +88,10 @@ public class PlaybackController implements PlaybackControllerNotifiable {
 
     protected VideoOptions mCurrentOptions;
     private int mDefaultAudioIndex = -1;
+    // Erg: the audio track remembered for this series (TrackMemory); it wins over the server default
+    @Nullable private Integer mRememberedAudioIndex = null;
+    // Erg: the item track memory was last applied to, so restarts of the same item keep their tracks
+    @Nullable private java.util.UUID mTrackMemoryItemId = null;
     protected boolean burningSubs = false;
 
     // The server does not update the subtitle delivery method when alwaysBurnInSubtitleWhenTranscoding
@@ -655,12 +659,16 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         }
 
         // get subtitle info - prefer this series' remembered track, then the session's language, then the server default
+        // Erg: apply it for every new item. The previous item's subtitle index is carried over into
+        // mCurrentOptions, so checking it for null only ever applied the memory to the first episode.
         TrackMemory.SubtitlePick rememberedSubtitle = trackMemory.getValue().preferredSubtitle(getCurrentlyPlayingItem(), response.getMediaSource().getMediaStreams());
+        boolean newItem = !java.util.Objects.equals(item.getId(), mTrackMemoryItemId);
+        mTrackMemoryItemId = item.getId();
         String lastSubtitleLanguage = videoQueueManager.getValue().getLastPlayedSubtitleLanguageIsoCode();
-        if (mCurrentOptions.getSubtitleStreamIndex() == null && rememberedSubtitle instanceof TrackMemory.SubtitlePick.Off) {
+        if (newItem && rememberedSubtitle instanceof TrackMemory.SubtitlePick.Off) {
             Timber.i("Subtitles off, as remembered for this series");
             mCurrentOptions.setSubtitleStreamIndex(null);
-        } else if (mCurrentOptions.getSubtitleStreamIndex() == null && rememberedSubtitle instanceof TrackMemory.SubtitlePick.Track) {
+        } else if (newItem && rememberedSubtitle instanceof TrackMemory.SubtitlePick.Track) {
             int index = ((TrackMemory.SubtitlePick.Track) rememberedSubtitle).getIndex();
             Timber.i("Using remembered subtitle track %d for this series", index);
             mCurrentOptions.setSubtitleStreamIndex(index);
@@ -799,6 +807,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             return;
 
         Integer remembered = trackMemory.getValue().preferredAudioIndex(getCurrentlyPlayingItem(), info.getMediaSource().getMediaStreams());
+        mRememberedAudioIndex = remembered;
         Integer lastChosenLanguage = remembered != null ? remembered : lastChosenLanguageAudioTrack(info.getMediaSource());
         Integer remoteDefault = info.getMediaSource().getDefaultAudioStreamIndex();
         Integer bestGuess = bestGuessAudioTrack(info.getMediaSource());
@@ -939,6 +948,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
 
     private void clearPlaybackSessionOptions() {
         mDefaultAudioIndex = -1;
+        mRememberedAudioIndex = null;
         mSeekPosition = -1;
         finishedInitialSeek = false;
         wasSeeking = false;
@@ -1280,6 +1290,9 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             // otherwise, use the server default
             if (mCurrentOptions.getAudioStreamIndex() != null) {
                 eligibleAudioTrack = mCurrentOptions.getAudioStreamIndex();
+            } else if (mRememberedAudioIndex != null) {
+                // Erg: the track picked for this series beats the server's default track
+                eligibleAudioTrack = mRememberedAudioIndex;
             } else if (getCurrentMediaSource().getDefaultAudioStreamIndex() != null) {
                 eligibleAudioTrack = getCurrentMediaSource().getDefaultAudioStreamIndex();
             }
