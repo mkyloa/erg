@@ -13,7 +13,9 @@
     <color name="yellowtown_transparent_20">#33FFD700</color>  <!-- 20% opacity primary -->
     <color name="yellowtown_transparent_30">#4DFFD700</color>  <!-- 30% opacity primary -->
 
-    <style name="Theme.YellowTown" parent="@style/Theme.AppCompat.Leanback">
+    <!-- Erg: built on Theme.Jellyfin like the other themes, so attributes YellowTown doesn't set
+         (input borders, control icons, popup and dialog styles) have values instead of none -->
+    <style name="Theme.YellowTown" parent="@style/Theme.Jellyfin">
         <!-- Base colors -->
         <item name="android:colorPrimary">@color/yellowtown_primary</item>
         <item name="android:colorPrimaryDark">@color/yellowtown_primary_dark</item>
