@@ -367,7 +367,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
 
     private void updateWatched() {
         if (mWatchedToggleButton != null && mBaseItem != null && mBaseItem.getUserData() != null) {
-            mWatchedToggleButton.setActivated(mBaseItem.getUserData().getPlayed());
+            mWatchedToggleButton.setActivated(mBaseItem.getUserData().getPlayed()); FullDetailsFragmentHelperKt.updateToggleDescriptions(this);
         }
     }
 
@@ -1046,7 +1046,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         if (userData != null && mProgramInfo == null) {
             if (mBaseItem.getType() != BaseItemKind.MUSIC_ARTIST && mBaseItem.getType() != BaseItemKind.PERSON) {
                 mWatchedToggleButton = DetailButton.create(requireContext(), R.drawable.ic_watch, getString(R.string.lbl_watched), markWatchedListener);
-                mWatchedToggleButton.setActivated(userData.getPlayed());
+                mWatchedToggleButton.setActivated(userData.getPlayed()); FullDetailsFragmentHelperKt.updateToggleDescriptions(this);
                 mDetailsOverviewRow.addAction(mWatchedToggleButton);
             }
 
@@ -1057,7 +1057,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                     FullDetailsFragmentHelperKt.toggleFavorite(FullDetailsFragment.this);
                 }
             });
-            favButton.setActivated(userData.isFavorite());
+            favButton.setActivated(userData.isFavorite()); FullDetailsFragmentHelperKt.updateToggleDescriptions(this);
             mDetailsOverviewRow.addAction(favButton);
         }
 
@@ -1150,7 +1150,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                 && mBaseItem.getType() != BaseItemKind.PROGRAM) {
             DetailButton pluginButton = DetailButton.create(requireContext(),
                     R.drawable.ic_select_subtitle,
-                getString(R.string.pref_subtitles), new View.OnClickListener() {
+                getString(R.string.erg_find_subtitles), new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
                         showSubtitleSearch();
@@ -1360,7 +1360,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
 
     private void showSubtitleSearch() {
         if (mBaseItem == null || mBaseItem.getId() == null) {
-            Utils.showToast(requireContext(), "Item not available");
+            Utils.showToast(requireContext(), getString(R.string.erg_item_not_available));
             return;
         }
 

@@ -125,6 +125,16 @@ fun FullDetailsFragment.createFakeSeriesTimerBaseItemDto(timer: SeriesTimerInfoD
 	overview = timer.getSeriesOverview(requireContext()),
 )
 
+/**
+ * Erg: the Watched and Favorite buttons keep one label and show their state by color; say what
+ * pressing them does for TalkBack ("Mark unplayed", "Remove favorite").
+ */
+fun FullDetailsFragment.updateToggleDescriptions() {
+	val userData = mBaseItem.userData
+	mWatchedToggleButton?.contentDescription = getString(if (userData?.played == true) R.string.lbl_mark_unplayed else R.string.lbl_mark_played)
+	favButton?.contentDescription = getString(if (userData?.isFavorite == true) R.string.lbl_remove_favorite else R.string.lbl_add_favorite)
+}
+
 fun FullDetailsFragment.toggleFavorite() {
 	val itemMutationRepository by inject<ItemMutationRepository>()
 	val dataRefreshService by inject<DataRefreshService>()
@@ -136,6 +146,7 @@ fun FullDetailsFragment.toggleFavorite() {
 		)
 		mBaseItem = mBaseItem.copyWithUserData(userData)
 		favButton.isActivated = userData.isFavorite
+		updateToggleDescriptions()
 		dataRefreshService.lastFavoriteUpdate = Instant.now()
 	}
 }
@@ -151,6 +162,7 @@ fun FullDetailsFragment.togglePlayed() {
 		)
 		mBaseItem = mBaseItem.copyWithUserData(userData)
 		mWatchedToggleButton.isActivated = userData.played
+		updateToggleDescriptions()
 
 		// Adjust resume
 		mResumeButton?.apply {

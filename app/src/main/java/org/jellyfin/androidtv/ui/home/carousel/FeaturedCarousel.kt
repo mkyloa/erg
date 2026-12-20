@@ -231,7 +231,10 @@ private fun Android12CompatibleCarousel(
 	borderAlpha: Float,
 	modifier: Modifier = Modifier
 ) {
-	val carouselDescription = androidx.compose.ui.res.stringResource(org.jellyfin.androidtv.R.string.erg_featured_carousel)
+	// Erg: the title is often shown as a logo image only, so say it (and where we are) for TalkBack
+	val carouselDescription = items.getOrNull(currentIndex)?.let { item ->
+		androidx.compose.ui.res.stringResource(org.jellyfin.androidtv.R.string.erg_featured_carousel_item, item.title, currentIndex + 1, items.size)
+	} ?: androidx.compose.ui.res.stringResource(org.jellyfin.androidtv.R.string.erg_featured_carousel)
 	val carouselFocusRequester = remember { FocusRequester() }
 	var carouselHasFocus by remember { mutableStateOf(false) }
 	// OK plays on release; held down long enough it opens the details instead
