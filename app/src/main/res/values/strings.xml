@@ -1377,6 +1377,7 @@
     <string name="erg_identify_done">%1$s identified</string>
     <string name="erg_sort_default_order">Default order</string>
     <string name="erg_watch_now">Watch now</string>
+    <string name="erg_random_failed">Couldn\'t reach your server to pick a movie</string>
     <string name="erg_search_failed">Couldn\'t search</string>
     <string name="erg_search_failed_server">Your server didn\'t answer. Check the connection and try again.</string>
     <string name="erg_search_failed_seerr">Nothing in your library, and Seerr didn\'t answer. Try again in a moment.</string>

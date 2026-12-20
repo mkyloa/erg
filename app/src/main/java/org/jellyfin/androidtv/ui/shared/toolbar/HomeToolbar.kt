@@ -236,10 +236,14 @@ private fun RandomMovieButton(openRandomMovie: (BaseItemDto) -> Unit) {
 	val api = koinInject<ApiClient>()
 	val userViewsRepository = koinInject<UserViewsRepository>()
 	val coroutineScope = rememberCoroutineScope()
+	// Erg: ignore presses while a pick is on its way, and tell a failed request from "no movies"
+	var picking by remember { mutableStateOf(false) }
 
 	ToolbarButton(R.drawable.ic_shuffle, stringResource(R.string.lbl_random)) {
+		if (picking) return@ToolbarButton
+		picking = true
 		coroutineScope.launch {
-			val movie = runCatching {
+			val result = runCatching {
 				withContext(Dispatchers.IO) {
 					val movies = userViewsRepository.views.first().find {
 						it.collectionType == CollectionType.MOVIES || it.name?.equals("Movies", ignoreCase = true) == true
@@ -252,11 +256,16 @@ private fun RandomMovieButton(openRandomMovie: (BaseItemDto) -> Unit) {
 						limit = 1,
 					).content.items.firstOrNull()
 				}
-			}.onFailure { Timber.e(it, "Error getting random movie") }.getOrNull()
+			}.onFailure { Timber.e(it, "Error getting random movie") }
+			picking = false
 
 			// Back on the main thread: toasts from a background thread crash
-			if (movie != null) openRandomMovie(movie)
-			else Toast.makeText(context, R.string.erg_random_none, Toast.LENGTH_LONG).show()
+			val movie = result.getOrNull()
+			when {
+				movie != null -> openRandomMovie(movie)
+				result.isFailure -> Toast.makeText(context, R.string.erg_random_failed, Toast.LENGTH_LONG).show()
+				else -> Toast.makeText(context, R.string.erg_random_none, Toast.LENGTH_LONG).show()
+			}
 		}
 	}
 }
