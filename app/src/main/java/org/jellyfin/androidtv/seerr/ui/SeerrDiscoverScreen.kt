@@ -98,14 +98,7 @@ fun SeerrDiscoverScreen(
 		when (current) {
 			SeerrDiscoverState.NeedsSetup -> SetupNeeded(onOpenSettings)
 			SeerrDiscoverState.Loading -> DiscoverSkeleton()
-			is SeerrDiscoverState.Error -> Centered {
-				Column(horizontalAlignment = Alignment.CenterHorizontally) {
-					Text(stringResource(R.string.seerr_load_failed, current.message), color = org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.onBackground)
-					Button(onClick = { viewModel.refresh() }, modifier = Modifier.padding(top = 16.dp)) {
-						Text(stringResource(R.string.seerr_retry))
-					}
-				}
-			}
+			is SeerrDiscoverState.Error -> LoadFailed(current.message, onRetry = { viewModel.refresh() }, onOpenSettings = onOpenSettings)
 
 			is SeerrDiscoverState.Content -> DiscoverContent(
 				sections = current.sections,
@@ -433,6 +426,29 @@ private fun DiscoverSkeleton() = org.jellyfin.androidtv.ui.composable.SkeletonGr
 		}
 		repeat(3) {
 			org.jellyfin.androidtv.ui.composable.SkeletonPosterRow(cardWidth = PosterWidth, cardHeight = PosterHeight)
+		}
+	}
+}
+
+/**
+ * Erg: Retry takes focus as soon as the error shows (after the loading skeleton nothing had it, so
+ * the D-pad did nothing), and Seerr settings is one press away when the address or sign-in is wrong.
+ */
+@Composable
+private fun LoadFailed(message: String, onRetry: () -> Unit, onOpenSettings: () -> Unit) {
+	val focus = remember { FocusRequester() }
+	LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+	Centered {
+		Column(horizontalAlignment = Alignment.CenterHorizontally) {
+			Text(stringResource(R.string.seerr_load_failed, message), color = org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.onBackground)
+			Row(modifier = Modifier.padding(top = 16.dp)) {
+				Button(onClick = onRetry, modifier = Modifier.focusRequester(focus)) {
+					Text(stringResource(R.string.seerr_retry))
+				}
+				Button(onClick = onOpenSettings, modifier = Modifier.padding(start = 12.dp)) {
+					Text(stringResource(R.string.seerr_open_settings))
+				}
+			}
 		}
 	}
 }
