@@ -75,8 +75,9 @@ fun SettingsSeerrScreen() {
 			return false
 		}
 		urlError = null
-		url = normalized
 		seerr.serverUrl = normalized
+		// Show what was stored: the client keeps an https address it already upgraded to
+		url = seerr.serverUrl ?: normalized
 		return true
 	}
 
@@ -258,6 +259,8 @@ fun SettingsSeerrScreen() {
 									error = err.message ?: err.toString()
 								} finally {
 									busy = false
+									// Signing in may have moved the address to https after a redirect
+									url = seerr.serverUrl ?: url
 								}
 							}
 						},

@@ -76,6 +76,9 @@ class SeerrClient(
 		get() = prefs.getString(KEY_URL, null)
 		set(value) {
 			val normalized = value?.let(::normalizeUrl)
+			// Erg: the http address of a server we already moved to https (after a redirect) is the
+			// same server; keep the https address and the sessions
+			if (normalized != null && isHttpOfStoredHttps(normalized)) return
 			if (normalized != serverUrl) {
 				// A different server invalidates every stored session
 				prefs.edit {
@@ -85,6 +88,13 @@ class SeerrClient(
 				_signedInUser.value = null
 			}
 		}
+
+	private fun isHttpOfStoredHttps(url: String): Boolean {
+		val typed = url.toHttpUrlOrNull() ?: return false
+		val stored = serverUrl?.toHttpUrlOrNull() ?: return false
+		return !typed.isHttps && stored.isHttps && typed.host == stored.host &&
+			typed.encodedPath.trimEnd('/') == stored.encodedPath.trimEnd('/')
+	}
 
 	private val sessionKey: String?
 		get() = userRepository.currentUser.value?.id?.let { "$KEY_COOKIE_PREFIX$it" }
