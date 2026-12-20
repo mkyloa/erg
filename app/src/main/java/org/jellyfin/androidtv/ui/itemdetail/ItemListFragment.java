@@ -539,8 +539,9 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
     private void addButtons(int buttonSize) {
         initializeSortOptions();
 
+        TextUnderButton play = null;
         if (BaseItemExtensionsKt.canPlay(mBaseItem)) {
-            TextUnderButton play = TextUnderButton.create(requireContext(), R.drawable.ic_play, buttonSize, 2,
+            play = TextUnderButton.create(requireContext(), R.drawable.ic_play, buttonSize, 2,
                 getString(mBaseItem.isFolder() ? R.string.lbl_play_all : R.string.lbl_play), new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -555,16 +556,23 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
                 if (hasFocus) mScrollView.smoothScrollTo(0, 0);
             });
             mButtonRow.addView(play);
-
-            mButtonRow.post(() -> addSecondaryButtons(buttonSize, play));
         }
+
+        // Erg: Favorite, Pin, Sort and Open artist apply to lists that can't be played too (e.g. an
+        // empty playlist), which otherwise had no buttons at all and couldn't be unpinned
+        final TextUnderButton playButton = play;
+        mButtonRow.post(() -> {
+            if (!isAdded() || getView() == null) return;
+            addSecondaryButtons(buttonSize, playButton);
+        });
     }
 
     private void addSecondaryButtons(int buttonSize, TextUnderButton play) {
         boolean hidePlayButton = false;
         TextUnderButton queueButton = null;
 
-        if (mBaseItem.getType() == BaseItemKind.MUSIC_ALBUM && mediaManager.getValue().hasAudioQueueItems()) {
+        boolean canPlay = play != null;
+        if (canPlay && mBaseItem.getType() == BaseItemKind.MUSIC_ALBUM && mediaManager.getValue().hasAudioQueueItems()) {
             queueButton = TextUnderButton.create(requireContext(), R.drawable.ic_add, buttonSize, 2,
                 getString(R.string.lbl_add_to_queue), new View.OnClickListener() {
                 @Override
@@ -582,11 +590,11 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
         if (hidePlayButton) {
             play.setVisibility(View.GONE);
             if (queueButton != null) queueButton.requestFocus();
-        } else {
+        } else if (canPlay) {
             play.requestFocus();
         }
 
-        if (mBaseItem.isFolder()) {
+        if (canPlay && mBaseItem.isFolder()) {
             TextUnderButton shuffle = TextUnderButton.create(requireContext(), R.drawable.ic_shuffle, buttonSize, 2,
                 getString(R.string.lbl_shuffle_all), new View.OnClickListener() {
                 @Override
@@ -604,7 +612,7 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
             });
         }
 
-        if (mBaseItem.getType() == BaseItemKind.MUSIC_ALBUM) {
+        if (canPlay && mBaseItem.getType() == BaseItemKind.MUSIC_ALBUM) {
             TextUnderButton mix = TextUnderButton.create(requireContext(), R.drawable.ic_mix, buttonSize, 2,
                 getString(R.string.lbl_instant_mix), new View.OnClickListener() {
                 @Override
@@ -661,6 +669,8 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
                 if (hasFocus) mScrollView.smoothScrollTo(0, 0);
             });
         }
+
+        if (!canPlay && mButtonRow.getChildCount() > 0) mButtonRow.getChildAt(0).requestFocus();
     }
 
     private void updateBackdrop() {
