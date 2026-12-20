@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.isGone
+import androidx.core.view.isNotEmpty
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.add
@@ -302,7 +303,7 @@ class ServerFragment : Fragment() {
 			}
 
 			// Erg: the menu was built but never shown, so saved users couldn't be signed out or removed
-			if (menu.size() > 0) popup.show()
+			if (menu.isNotEmpty()) popup.show()
 		}
 
 		inner class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
