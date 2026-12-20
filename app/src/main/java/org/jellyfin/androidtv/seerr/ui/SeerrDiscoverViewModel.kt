@@ -532,7 +532,9 @@ class SeerrDiscoverViewModel(
 							else -> item.copy(request = item.request.copy(status = updated.status ?: item.request.status))
 						}
 					}
-					state.copy(items = items, busy = state.busy - requestId)
+					// The server's pending list shrank by one too; keep the next page's offset in step
+					val removed = state.items.size - items.size
+					state.copy(items = items, busy = state.busy - requestId, fetched = (state.fetched - removed).coerceAtLeast(0))
 				}
 			} catch (err: CancellationException) {
 				throw err
