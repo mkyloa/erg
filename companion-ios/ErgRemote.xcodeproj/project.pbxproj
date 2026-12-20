@@ -37,6 +37,7 @@
 		6A0460C51B6558FE4E1C5C49 /* ErgRemote.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ErgRemote.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		6E0AF6C3890EBF2104E73FBC /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		AD9DCC78987191966F9AE1FC /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
+		BA91DB967198E7026D69D2AC /* jellyfin-sdk-swift */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "jellyfin-sdk-swift"; path = "Vendor/jellyfin-sdk-swift"; sourceTree = SOURCE_ROOT; };
 		BF65DF40FA49559642AD5915 /* SeerrDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeerrDetailView.swift; sourceTree = "<group>"; };
 		C32236686F54C2EC427D392A /* ErgRemoteApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErgRemoteApp.swift; sourceTree = "<group>"; };
 		C685C58B7103E19A0D10F27D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -112,6 +113,7 @@
 			isa = PBXGroup;
 			children = (
 				3190CC2B71B7B928C6E73664 /* ErgRemoteKit */,
+				BA91DB967198E7026D69D2AC /* jellyfin-sdk-swift */,
 			);
 			name = Packages;
 			sourceTree = "<group>";
@@ -165,8 +167,8 @@
 			mainGroup = E7C280FD97DB21E7192934E7;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				81ADBFAD6A4B66BF2A12A8EE /* XCRemoteSwiftPackageReference "jellyfin-sdk-swift" */,
 				C87312E0C8F56492BDE7C4A9 /* XCLocalSwiftPackageReference "ErgRemoteKit" */,
+				B45BC7CD586F2A0C19B2BE94 /* XCLocalSwiftPackageReference "Vendor/jellyfin-sdk-swift" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 0B757FCBF87433B94EAB2E07 /* Products */;
@@ -401,27 +403,19 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
+		B45BC7CD586F2A0C19B2BE94 /* XCLocalSwiftPackageReference "Vendor/jellyfin-sdk-swift" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "Vendor/jellyfin-sdk-swift";
+		};
 		C87312E0C8F56492BDE7C4A9 /* XCLocalSwiftPackageReference "ErgRemoteKit" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ErgRemoteKit;
 		};
 /* End XCLocalSwiftPackageReference section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		81ADBFAD6A4B66BF2A12A8EE /* XCRemoteSwiftPackageReference "jellyfin-sdk-swift" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/jellyfin/jellyfin-sdk-swift";
-			requirement = {
-				kind = exactVersion;
-				version = 3.4.0;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
 /* Begin XCSwiftPackageProductDependency section */
 		1A25B784A50AC31B44EF10DC /* JellyfinAPI */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 81ADBFAD6A4B66BF2A12A8EE /* XCRemoteSwiftPackageReference "jellyfin-sdk-swift" */;
 			productName = JellyfinAPI;
 		};
 		B8C63CDFFA94DD0B67199322 /* ErgRemoteKit */ = {

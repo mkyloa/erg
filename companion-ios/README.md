@@ -2,7 +2,7 @@
 
 Native SwiftUI version of the [Android companion](../companion/README.md): sign in to Jellyfin, browse and
 search the library, remote-control a TV running Erg, and discover/request titles through Seerr. Uses the
-official [Jellyfin Swift SDK](https://github.com/jellyfin/jellyfin-sdk-swift) (`JellyfinAPI` 3.4.0) and Erg's
+official [Jellyfin Swift SDK](https://github.com/jellyfin/jellyfin-sdk-swift) (`JellyfinAPI` 3.4.0, vendored in `Vendor/` with a one-line fix) and Erg's
 Gruvbox Dark theme. iPhone, iOS 17+.
 
 ## Layout
@@ -46,5 +46,6 @@ Core tests: `cd ErgRemoteKit && swift test`.
   the Jellyfin SDK patched to import `FoundationNetworking`, because the SDK as shipped is Apple-only. The Keychain store
   is Apple-only and wasn't compiled there.
 - The SwiftUI app was only syntax-checked (`swiftc -parse`), since SwiftUI isn't available on Linux.
+- The Jellyfin SDK is vendored with a one-line compile fix (see `Vendor/jellyfin-sdk-swift/VENDORED.md`).
 - The `Companion / Build` GitHub Actions workflow builds the package and the app for the iOS simulator on a macOS
   runner. Its result is the first real compile of the UI.

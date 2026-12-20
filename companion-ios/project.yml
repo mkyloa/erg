@@ -15,8 +15,7 @@ packages:
   ErgRemoteKit:
     path: ErgRemoteKit
   JellyfinAPI:
-    url: https://github.com/jellyfin/jellyfin-sdk-swift
-    exactVersion: 3.4.0
+    path: Vendor/jellyfin-sdk-swift
 targets:
   ErgRemote:
     type: application

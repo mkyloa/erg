@@ -10,8 +10,8 @@ let package = Package(
 		.library(name: "ErgRemoteKit", targets: ["ErgRemoteKit"]),
 	],
 	dependencies: [
-		// Official Jellyfin Swift SDK (also used by Swiftfin)
-		.package(url: "https://github.com/jellyfin/jellyfin-sdk-swift", exact: "3.4.0"),
+		// Official Jellyfin Swift SDK 3.4.0, vendored with a one-line compile fix (see Vendor/jellyfin-sdk-swift/VENDORED.md)
+		.package(path: "../Vendor/jellyfin-sdk-swift"),
 	],
 	targets: [
 		.target(
