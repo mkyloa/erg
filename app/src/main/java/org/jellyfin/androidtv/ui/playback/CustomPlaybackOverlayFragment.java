@@ -50,6 +50,7 @@ import org.jellyfin.androidtv.ui.ObservableHorizontalScrollView;
 import org.jellyfin.androidtv.ui.ObservableScrollView;
 import org.jellyfin.androidtv.ui.ProgramGridCell;
 import org.jellyfin.androidtv.ui.ScrollViewListener;
+import org.jellyfin.androidtv.ui.itemhandling.BaseRowItem;
 import org.jellyfin.androidtv.ui.itemhandling.ChapterItemInfoBaseRowItem;
 import org.jellyfin.androidtv.ui.itemhandling.ItemRowAdapter;
 import org.jellyfin.androidtv.ui.livetv.LiveTvGuide;
@@ -1192,13 +1193,15 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         mHandler.postDelayed(() -> {
             if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) return;
 
-            int ndx = getCurrentEpisodeIndex(playbackControllerContainer.getValue().getPlaybackController().getCurrentlyPlayingItem());
-            if (ndx > 0) {
-                mPopupRowPresenter.setPosition(ndx);
+            if (mCurrentEpisodeIndex > 0) {
+                mPopupRowPresenter.setPosition(mCurrentEpisodeIndex);
             }
             mPopupPanelVisible = true;
         }, 500);
     }
+
+    // Erg: position of the playing episode in the episode selector, once its row has loaded
+    private int mCurrentEpisodeIndex = 0;
 
     private int getCurrentChapterIndex(BaseItemDto item, long pos) {
         int ndx = 0;
@@ -1211,23 +1214,6 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
             }
         }
         return ndx - 1;
-    }
-
-    private int getCurrentEpisodeIndex(BaseItemDto currentEpisode) {
-        if (currentEpisode == null || currentEpisode.getSeasonId() == null) return 0;
-
-        UUID seasonId = currentEpisode.getSeasonId();
-        List<BaseItemDto> seasonEpisodes = getSeasonEpisodes(seasonId);
-
-        if (seasonEpisodes == null) return 0;
-
-        for (int i = 0; i < seasonEpisodes.size(); i++) {
-            BaseItemDto episode = seasonEpisodes.get(i);
-            if (episode.getId().equals(currentEpisode.getId())) {
-                return i;
-            }
-        }
-        return 0;
     }
 
     public void toggleRecording(BaseItemDto item) {
@@ -1333,13 +1319,27 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
                 binding.itemDescription.setVisibility(View.GONE);
             }
             // Update the logo
+            // Erg: the title (the series' name for an episode) shows when there is no logo or it
+            // fails to load; otherwise an item without a logo had no name on screen
+            String title = current.getType() == BaseItemKind.EPISODE && current.getSeriesName() != null
+                    ? current.getSeriesName() : current.getName();
+            binding.itemTitle.setText(title);
             String imageUrl = imageHelper.getValue().getLogoImageUrl(current, 440);
             if (imageUrl != null) {
+                binding.itemTitle.setVisibility(View.GONE);
                 binding.itemLogo.setVisibility(View.VISIBLE);
-                binding.itemLogo.setContentDescription(current.getName());
-                binding.itemLogo.load(imageUrl, null, null, 1.0, 0);
+                binding.itemLogo.setContentDescription(title);
+                binding.itemLogo.setTag(imageUrl);
+                binding.itemLogo.load(imageUrl, null, null, 1.0, 0, () -> {
+                    if (binding != null && imageUrl.equals(binding.itemLogo.getTag())) {
+                        binding.itemLogo.setVisibility(View.GONE);
+                        binding.itemTitle.setVisibility(View.VISIBLE);
+                    }
+                });
             } else {
+                binding.itemLogo.setTag(null);
                 binding.itemLogo.setVisibility(View.GONE);
+                binding.itemTitle.setVisibility(View.VISIBLE);
             }
 
             if (playbackControllerContainer.getValue().getPlaybackController().isLiveTv()) {
@@ -1374,6 +1374,25 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         );
 
         ItemRowAdapter episodeAdapter = new ItemRowAdapter(requireContext(), episodesRequest, 100, false, new CardPresenter(true, 110), new MutableObjectAdapter<Row>());
+        // Erg: select the playing episode once the row has loaded (it always started on the first)
+        mCurrentEpisodeIndex = 0;
+        UUID currentId = currentEpisode.getId();
+        episodeAdapter.setRetrieveFinishedListener(new EmptyResponse(getLifecycle()) {
+            @Override
+            public void onResponse() {
+                if (!isActive()) return;
+                for (int i = 0; i < episodeAdapter.size(); i++) {
+                    Object row = episodeAdapter.get(i);
+                    if (row instanceof BaseRowItem && ((BaseRowItem) row).getBaseItem() != null
+                            && currentId.equals(((BaseRowItem) row).getBaseItem().getId())) {
+                        mCurrentEpisodeIndex = i;
+                        // Already shown: move to it now; otherwise the delayed show does it
+                        if (mPopupPanelVisible && i > 0) mPopupRowPresenter.setPosition(i);
+                        break;
+                    }
+                }
+            }
+        });
         episodeAdapter.Retrieve();
         if (mChapterRow != null) mPopupRowAdapter.remove(mChapterRow);
         mChapterRow = new ListRow(new HeaderItem(requireContext().getString(R.string.lbl_episodes)), episodeAdapter);
@@ -1396,10 +1415,16 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
 
     private void switchToEpisode(UUID episodeId) {
         PlaybackController controller = playbackControllerContainer.getValue().getPlaybackController();
+        // Erg: picking the episode that is already playing just closes the selector
+        BaseItemDto current = controller != null ? controller.getCurrentlyPlayingItem() : null;
+        if (current != null && episodeId.equals(current.getId())) return;
         List<BaseItemDto> items = controller != null ? controller.mItems : null;
         if (items != null) {
             for (int i = 0; i < items.size(); i++) {
                 if (items.get(i).getId().equals(episodeId)) {
+                    // Neighbours go through next/prev, which also reset the error count and spinner
+                    if (i == controller.mCurrentIndex + 1) { controller.next(); return; }
+                    if (i == controller.mCurrentIndex - 1) { controller.prev(); return; }
                     controller.stop();
                     controller.mCurrentIndex = i;
                     videoQueueManager.getValue().setCurrentMediaPosition(i);
@@ -1410,11 +1435,6 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         }
 
         playbackHelper.getValue().retrieveAndPlay(episodeId, false, requireContext());
-    }
-
-    private List<BaseItemDto> getSeasonEpisodes(UUID seasonId) {
-        // Let ItemRowAdapter handle the API call - this method is just for validation
-        return null;
     }
 
     public void closePlayer() {

@@ -60,8 +60,11 @@ import org.jellyfin.androidtv.ui.startup.StartupActivity
 import org.jellyfin.androidtv.util.ImageHelper
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.liveTvApi
+import org.jellyfin.sdk.api.client.extensions.tvShowsApi
+import org.jellyfin.sdk.api.client.extensions.userLibraryApi
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import java.util.UUID
 
@@ -69,6 +72,53 @@ class HomeFragment : Fragment() {
     private val api: ApiClient by inject()
     private val imageHelper: ImageHelper by inject()
     private val carouselViewModel: CarouselViewModel by viewModel()
+    private val settingsViewModel: SettingsViewModel by activityViewModel()
+
+    private fun koinSeerrConfigured(): Boolean =
+        org.koin.java.KoinJavaComponent.get<org.jellyfin.androidtv.seerr.SeerrClient>(org.jellyfin.androidtv.seerr.SeerrClient::class.java).isConfigured
+
+    private var startingCarouselItem = false
+
+    /**
+     * Erg: OK on the banner. A movie starts (or resumes); a series plays its next episode, or opens
+     * its details when there isn't one. Presses while it's starting are ignored, and a failed request
+     * says so instead of crashing.
+     */
+    private fun playCarouselItem(item: org.jellyfin.androidtv.ui.home.carousel.CarouselItem) {
+        val id = runCatching { java.util.UUID.fromString(item.id) }.getOrNull() ?: return
+        if (startingCarouselItem) return
+        startingCarouselItem = true
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val target = withContext(Dispatchers.IO) {
+                    val baseItem = api.userLibraryApi.getItem(itemId = id).content
+                    if (baseItem.type != org.jellyfin.sdk.model.api.BaseItemKind.SERIES) return@withContext id
+                    api.tvShowsApi.getNextUp(
+                        org.jellyfin.sdk.model.api.request.GetNextUpRequest(seriesId = id, limit = 1)
+                    ).content.items.firstOrNull()?.id
+                }
+                if (target != null) playbackHelper.retrieveAndPlay(target, false, requireContext())
+                else navigationRepository.navigate(Destinations.itemDetails(id))
+            } catch (err: org.jellyfin.sdk.api.client.exception.ApiClientException) {
+                timber.log.Timber.w(err, "Could not start carousel item")
+                android.widget.Toast.makeText(requireContext(), org.jellyfin.androidtv.R.string.msg_video_playback_error, android.widget.Toast.LENGTH_LONG).show()
+            } finally {
+                startingCarouselItem = false
+            }
+        }
+    }
+
+    private fun scrollHomeToTop() {
+        val rowsId = _modernBinding?.contentView?.id ?: _classicBinding?.contentView?.id ?: return
+        (childFragmentManager.findFragmentById(rowsId) as? HomeRowsFragment)?.setSelectedPosition(0, true)
+        if (_modernBinding != null) setHeroCollapsed(false)
+    }
+
+    private fun onSettingsClosed() {
+        carouselViewModel.refreshIfSettingsChanged()
+        val rowsId = _modernBinding?.contentView?.id ?: _classicBinding?.contentView?.id ?: return
+        (childFragmentManager.findFragmentById(rowsId) as? HomeRowsFragment)?.reloadPinnedRowsIfChanged()
+    }
     private var _modernBinding: FragmentHomeBinding? = null
     private var _classicBinding: FragmentHomeClassicBinding? = null
     private val modernBinding get() = _modernBinding!!
@@ -136,6 +186,7 @@ class HomeFragment : Fragment() {
     private val sessionRepository by inject<SessionRepository>()
     private val navigationRepository by inject<NavigationRepository>()
     private val mediaManager by inject<MediaManager>()
+    private val playbackHelper by inject<org.jellyfin.androidtv.util.PlaybackHelper>()
     private val playbackLauncher: PlaybackLauncher by inject()
     private val userSettingPreferences: UserSettingPreferences by inject()
     private val userPreferences: UserPreferences by inject()
@@ -161,7 +212,8 @@ class HomeFragment : Fragment() {
         super.onResume()
         isReadyForInteraction = true
 
-        _isCarouselPaused.value = false
+        // Erg: stay paused while the hero is collapsed (hidden); it unpauses when the hero returns
+        _isCarouselPaused.value = heroCollapsed
 
         refreshBackgroundState()
     }
@@ -194,6 +246,33 @@ class HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         if (!useClassicLayout) setupHeroCollapse()
+
+        // Erg: Back from deep in the rows first returns to the top; from the top it leaves as before.
+        // Tied to the view, which goes away when another screen replaces home.
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val rowsId = _modernBinding?.contentView?.id ?: _classicBinding?.contentView?.id
+                val rows = rowsId?.let { childFragmentManager.findFragmentById(it) as? HomeRowsFragment }
+                if (rows != null && rows.selectedPosition > 0) {
+                    scrollHomeToTop()
+                    rows.view?.requestFocus()
+                    return
+                }
+                isEnabled = false
+                requireActivity().onBackPressedDispatcher.onBackPressed()
+                isEnabled = true
+            }
+        })
+
+        // Erg: settings open as an overlay on top of home, so home is never paused or resumed
+        // around them. Apply what may have changed there (pinned rows, carousel options) on close.
+        viewLifecycleOwner.lifecycleScope.launch {
+            var wasVisible = false
+            settingsViewModel.visible.collect { visible ->
+                if (wasVisible && !visible) onSettingsClosed()
+                wasVisible = visible
+            }
+        }
 
         view.isFocusableInTouchMode = false
         view.isClickable = false
@@ -234,9 +313,9 @@ class HomeFragment : Fragment() {
         navigationRepository.navigate(Destinations.liveTvGuide)
     }
 }
-            val libraryAction = {
-                navigationRepository.navigate(Destinations.home)
-            }
+            // Erg: this toolbar only lives on home; navigating to home again pushed another home
+            // screen onto the back stack. Scroll back to the top instead.
+            val libraryAction = { scrollHomeToTop() }
 
             val favoritesAction = {
                 navigationRepository.navigate(Destinations.favorites)
@@ -299,6 +378,9 @@ class HomeFragment : Fragment() {
                             } catch (e: Exception) {
                             }
                         },
+                        // Erg: OK starts (or resumes) it, like the banner's Watch now button says;
+                        // holding OK, Menu or Info opens the details
+                        onItemPlay = { item -> playCarouselItem(item) },
                         isPaused = isCarouselPaused,
                         activeIndex = activeIndex,
                         onActiveIndexChanged = { newIndex ->
@@ -325,15 +407,10 @@ class HomeFragment : Fragment() {
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .border(
-                                    width = 1.dp,
-                                    color = org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.text,
-                                    shape = org.jellyfin.androidtv.ui.composable.item.rememberButtonShape()
-                                )
-                                .padding(horizontal = 20.dp, vertical = 16.dp)
-                        ) {
+                        // Erg: nothing to feature (a new server, or everything watched): say what
+                        // goes here and offer the next steps instead of a dead end
+                        val seerrConfigured = androidx.compose.runtime.remember { koinSeerrConfigured() }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             androidx.compose.material3.Text(
                                 text = androidx.compose.ui.res.stringResource(org.jellyfin.androidtv.R.string.erg_featured_empty),
                                 style = androidx.compose.material3.MaterialTheme.typography.bodyLarge.copy(
@@ -343,6 +420,28 @@ class HomeFragment : Fragment() {
                                 color = org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.text,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
                             )
+                            androidx.compose.material3.Text(
+                                text = androidx.compose.ui.res.stringResource(org.jellyfin.androidtv.R.string.erg_featured_empty_hint),
+                                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                                color = org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.textMuted,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
+                            androidx.compose.foundation.layout.Row(modifier = Modifier.padding(top = 16.dp)) {
+                                org.jellyfin.androidtv.ui.base.button.Button(
+                                    onClick = { settingsViewModel.show(org.jellyfin.androidtv.ui.settings.Routes.HOME) },
+                                ) {
+                                    org.jellyfin.androidtv.ui.base.Text(androidx.compose.ui.res.stringResource(org.jellyfin.androidtv.R.string.erg_home_settings))
+                                }
+                                if (!seerrConfigured) {
+                                    org.jellyfin.androidtv.ui.base.button.Button(
+                                        onClick = { settingsViewModel.show(org.jellyfin.androidtv.ui.settings.Routes.SEERR) },
+                                        modifier = Modifier.padding(start = 12.dp),
+                                    ) {
+                                        org.jellyfin.androidtv.ui.base.Text(androidx.compose.ui.res.stringResource(org.jellyfin.androidtv.R.string.erg_set_up_seerr))
+                                    }
+                                }
+                            }
                         }
                     }
                 }

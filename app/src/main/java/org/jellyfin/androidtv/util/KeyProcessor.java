@@ -12,6 +12,7 @@ import org.jellyfin.androidtv.R;
 import org.jellyfin.androidtv.constant.CustomMessage;
 import org.jellyfin.androidtv.data.repository.CustomMessageRepository;
 import org.jellyfin.androidtv.data.repository.ItemMutationRepository;
+import org.jellyfin.androidtv.ui.home.PinToHome;
 import org.jellyfin.androidtv.ui.itemhandling.AudioQueueBaseRowItem;
 import org.jellyfin.androidtv.ui.itemhandling.BaseRowItem;
 import org.jellyfin.androidtv.ui.itemhandling.BaseRowType;
@@ -48,6 +49,9 @@ public class KeyProcessor {
     public static final int MENU_INSTANT_MIX = 11;
     public static final int MENU_CLEAR_QUEUE = 12;
     public static final int MENU_TOGGLE_SHUFFLE = 13;
+    // Erg: card menu shortcuts that were only on the details/list pages
+    public static final int MENU_GOTO_SERIES = 14;
+    public static final int MENU_TOGGLE_PIN = 15;
 
     private final Lazy<MediaManager> mediaManager = KoinJavaComponent.<MediaManager>inject(MediaManager.class);
     private final Lazy<NavigationRepository> navigationRepository = KoinJavaComponent.<NavigationRepository>inject(NavigationRepository.class);
@@ -248,6 +252,14 @@ public class KeyProcessor {
                     menu.getMenu().add(0, MENU_MARK_FAVORITE, order++, activity.getString(R.string.lbl_add_favorite));
                 }
             }
+
+            if ((item.getType() == BaseItemKind.EPISODE || item.getType() == BaseItemKind.SEASON) && item.getSeriesId() != null) {
+                menu.getMenu().add(0, MENU_GOTO_SERIES, order++, R.string.lbl_goto_series);
+            }
+
+            if (PinToHome.canPin(item)) {
+                menu.getMenu().add(0, MENU_TOGGLE_PIN, order++, PinToHome.label(activity, item));
+            }
         }
 
         menu.setOnMenuItemClickListener(new KeyProcessorItemMenuClickListener(activity, rowItem));
@@ -314,6 +326,16 @@ public class KeyProcessor {
                     return true;
                 case MENU_UNMARK_FAVORITE:
                     toggleFavorite(activity, item.getId(), false);
+                    return true;
+                case MENU_GOTO_SERIES:
+                    if (item.getSeriesId() != null) {
+                        navigationRepository.getValue().navigate(Destinations.INSTANCE.itemDetails(item.getSeriesId()));
+                    }
+                    return true;
+                case MENU_TOGGLE_PIN:
+                    PinToHome.toggle(activity, item);
+                    // Pinned from a home card: show the change right away
+                    org.jellyfin.androidtv.ui.home.HomeRowsFragment.reloadPinnedRowsIn(activity);
                     return true;
                 case MENU_MARK_PLAYED:
                     togglePlayed(activity, item.getId(), true);

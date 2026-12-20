@@ -216,7 +216,7 @@ private fun TitlePage(state: SeerrDetailState.Content, actions: SeerrPageActions
 	LaunchedEffect(details.id, choosingSeasons, choosingOptions) {
 		if (choosingSeasons || choosingOptions) return@LaunchedEffect
 		withFrameNanos { }
-		val returned = lastOpened != null && runCatching { returnFocus.requestFocus() }.isSuccess
+		val returned = lastOpened != null && runCatching { returnFocus.requestFocus() }.getOrDefault(false)
 		if (!returned) runCatching { primaryFocus.requestFocus() }
 	}
 
@@ -642,7 +642,7 @@ private fun PersonPage(state: SeerrDetailState.Person, actions: SeerrPageActions
 
 	LaunchedEffect(person.id) {
 		withFrameNanos { }
-		val returned = lastOpened != null && runCatching { returnFocus.requestFocus() }.isSuccess
+		val returned = lastOpened != null && runCatching { returnFocus.requestFocus() }.getOrDefault(false)
 		if (!returned) runCatching { firstFocus.requestFocus() }
 	}
 
@@ -849,7 +849,7 @@ private fun BrowsePage(state: SeerrDetailState.Browse, actions: SeerrPageActions
 	LaunchedEffect(state.items.isNotEmpty()) {
 		if (state.items.isEmpty()) return@LaunchedEffect
 		withFrameNanos { }
-		val returned = lastOpened != null && runCatching { returnFocus.requestFocus() }.isSuccess
+		val returned = lastOpened != null && runCatching { returnFocus.requestFocus() }.getOrDefault(false)
 		if (!returned) runCatching { firstFocus.requestFocus() }
 	}
 
@@ -909,7 +909,7 @@ private fun RequestsPage(state: SeerrDetailState.Requests, actions: SeerrPageAct
 
 	LaunchedEffect(state.tab, state.loading && state.items.isEmpty()) {
 		withFrameNanos { }
-		val returned = lastOpened != null && runCatching { returnFocus.requestFocus() }.isSuccess
+		val returned = lastOpened != null && runCatching { returnFocus.requestFocus() }.getOrDefault(false)
 		if (!returned) runCatching { if (state.items.isNotEmpty() && !state.canManage) firstFocus.requestFocus() else tabFocus.requestFocus() }
 	}
 
@@ -918,7 +918,7 @@ private fun RequestsPage(state: SeerrDetailState.Requests, actions: SeerrPageAct
 	LaunchedEffect(state.items.size) {
 		if (state.items.size < lastCount) {
 			withFrameNanos { }
-			val moved = state.items.isNotEmpty() && runCatching { firstFocus.requestFocus() }.isSuccess
+			val moved = state.items.isNotEmpty() && runCatching { firstFocus.requestFocus() }.getOrDefault(false)
 			if (!moved) runCatching { tabFocus.requestFocus() }
 		}
 		lastCount = state.items.size

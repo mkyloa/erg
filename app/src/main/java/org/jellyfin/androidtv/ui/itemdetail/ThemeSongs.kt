@@ -3,11 +3,13 @@ package org.jellyfin.androidtv.ui.itemdetail
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.auth.repository.SessionRepository
 import org.jellyfin.androidtv.preference.UserSettingPreferences
 import org.jellyfin.sdk.api.client.ApiClient
@@ -33,6 +35,7 @@ class ThemeSongs(private val context: Context) : KoinComponent {
 	private var player: MediaPlayer? = null
 	private var activeItemId: UUID? = null
 	private var fleeting: Job? = null
+	private var loadJob: Job? = null
 	private val archiveHelper by lazy { ArchiveHelper(context) }
 
 	companion object {
@@ -77,65 +80,58 @@ class ThemeSongs(private val context: Context) : KoinComponent {
 		}
 
 		activeItemId = item.id
+		val itemId = item.id
 
-		scope.launch(Dispatchers.IO) {
-			try {
-				val userId = sessionRepository.currentSession.value?.userId
-				if (userId != null) {
-					val inheritFromParent = item.type != BaseItemKind.MOVIE
-					val response = api.libraryApi.getThemeMedia(
-						userId = userId,
-						itemId = item.id,
-						inheritFromParent = inheritFromParent
-					)
-
-					val tracks = response.content.themeSongsResult?.items
-
-					if (!tracks.isNullOrEmpty()) {
-						val selectedTrack = tracks.random()
-						val streamUrl = buildStreamUrl(selectedTrack.id)
-
-						if (streamUrl != null) {
-							scope.launch(Dispatchers.Main) {
-								initializeAndPlay(streamUrl)
-							}
-							return@launch
-						}
-					} else {
-						Timber.d("No theme songs found on Jellyfin server for: ${item.name}")
-					}
-				}
-
-				if (useArchiveFallback && userSettingPreferences[userSettingPreferences.themeSongsArchiveFallback]) {
-					val archiveUrl = archiveHelper.getThemeSongUrl(item)
-					if (archiveUrl != null) {
-						scope.launch(Dispatchers.Main) {
-							initializeAndPlay(archiveUrl)
-						}
-					} else {
-						Timber.d("No theme song found on Archive.org for: ${item.name}")
-					}
-				} else if (!userSettingPreferences[userSettingPreferences.themeSongsArchiveFallback]) {
-				}
+		// Erg: keep the fetch so stop() can cancel it, and only start playback if this item is
+		// still the one wanted; otherwise a slow fetch started the song after leaving the page.
+		loadJob = scope.launch(Dispatchers.IO) {
+			val url = try {
+				findThemeSongUrl(item, useArchiveFallback)
+			} catch (e: CancellationException) {
+				throw e
 			} catch (e: Exception) {
-				e.printStackTrace()
-				Timber.e(e, "Error getting theme song from Jellyfin for: ${item.name}")
-				if (useArchiveFallback && userSettingPreferences[userSettingPreferences.themeSongsArchiveFallback]) {
-					val archiveUrl = archiveHelper.getThemeSongUrl(item)
-					if (archiveUrl != null) {
-						scope.launch(Dispatchers.Main) {
-							initializeAndPlay(archiveUrl)
-						}
-					} else {
-						Timber.d("No theme song found on Archive.org for: ${item.name}")
-					}
-				}
+				Timber.e(e, "Error getting theme song for: ${item.name}")
+				null
+			} ?: return@launch
+
+			withContext(Dispatchers.Main) {
+				if (activeItemId == itemId && !isAnyFragmentActive) initializeAndPlay(url)
 			}
 		}
 	}
 
+	private suspend fun findThemeSongUrl(item: BaseItemDto, useArchiveFallback: Boolean): String? {
+		val archiveFallback = useArchiveFallback && userSettingPreferences[userSettingPreferences.themeSongsArchiveFallback]
+
+		try {
+			val userId = sessionRepository.currentSession.value?.userId
+			if (userId != null) {
+				val response = api.libraryApi.getThemeMedia(
+					userId = userId,
+					itemId = item.id,
+					inheritFromParent = item.type != BaseItemKind.MOVIE,
+				)
+				val tracks = response.content.themeSongsResult?.items
+				if (!tracks.isNullOrEmpty()) {
+					buildStreamUrl(tracks.random().id)?.let { return it }
+				} else {
+					Timber.d("No theme songs found on Jellyfin server for: ${item.name}")
+				}
+			}
+		} catch (e: CancellationException) {
+			throw e
+		} catch (e: Exception) {
+			Timber.e(e, "Error getting theme song from Jellyfin for: ${item.name}")
+		}
+
+		if (!archiveFallback) return null
+		return archiveHelper.getThemeSongUrl(item).also {
+			if (it == null) Timber.d("No theme song found on Archive.org for: ${item.name}")
+		}
+	}
+
 	fun fadeOutAndStop() {
-		val currentPlayer = player ?: return
+		val currentPlayer = player ?: return stop()
 
 		fleeting?.cancel()
 		fleeting = scope.launch {
@@ -154,6 +150,8 @@ class ThemeSongs(private val context: Context) : KoinComponent {
 	}
 
 	fun stop() {
+		loadJob?.cancel()
+		loadJob = null
 		fleeting?.cancel()
 		player?.apply {
 			try {
@@ -166,6 +164,19 @@ class ThemeSongs(private val context: Context) : KoinComponent {
 		}
 		player = null
 		activeItemId = null
+	}
+
+	private fun releasePlayer() {
+		fleeting?.cancel()
+		player?.apply {
+			try {
+				if (isPlaying) stop()
+			} catch (e: IllegalStateException) {
+			} finally {
+				release()
+			}
+		}
+		player = null
 	}
 
 	private fun shouldPlayForItem(item: BaseItemDto): Boolean {
@@ -191,6 +202,8 @@ class ThemeSongs(private val context: Context) : KoinComponent {
 	}
 
 	private fun initializeAndPlay(url: String) {
+		// Never let a second player start while one is still around
+		releasePlayer()
 		if (url.startsWith("http://archive.org/") || url.startsWith("https://archive.org/")) {
 			playArchiveUrl(url)
 		} else {

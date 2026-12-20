@@ -69,6 +69,18 @@ class SearchViewModel(
 	private val _searchResultsFlow = MutableStateFlow<Collection<SearchResultGroup>>(emptyList())
 	val searchResultsFlow = _searchResultsFlow.asStateFlow()
 
+	// Erg: a failed search showed "No results"; say it failed and offer to retry instead
+	private val _libraryFailed = MutableStateFlow(false)
+	val libraryFailed = _libraryFailed.asStateFlow()
+	private val _seerrFailed = MutableStateFlow(false)
+	val seerrFailed = _seerrFailed.asStateFlow()
+
+	/** Runs [query] again, even though it's the same as the last one. */
+	fun retry(query: String) {
+		previousQuery = null
+		searchImmediately(query)
+	}
+
 	private val _isSearching = MutableStateFlow(false)
 	/** True from the moment a query is accepted (including the debounce) until its results arrive. */
 	val isSearching = _isSearching.asStateFlow()
@@ -83,6 +95,8 @@ class SearchViewModel(
 		searchJob?.cancel()
 		seerrJob?.cancel()
 		_seerrResults.value = emptyList()
+		_libraryFailed.value = false
+		_seerrFailed.value = false
 
 		if (trimmed.isBlank()) {
 			_isSearching.value = false
@@ -100,6 +114,7 @@ class SearchViewModel(
 				throw err
 			} catch (err: Exception) {
 				Timber.w(err, "Seerr search failed")
+				_seerrFailed.value = true
 				emptyList()
 			}
 		}
@@ -108,14 +123,14 @@ class SearchViewModel(
 		searchJob = viewModelScope.launch {
 			delay(debounce)
 
-			_searchResultsFlow.value = groups.map { (stringRes, itemKinds) ->
-				async {
-					val result = searchRepository.search(trimmed, itemKinds)
-					val items = result.getOrNull().orEmpty()
-
-					SearchResultGroup(stringRes, items)
-				}
-			}.awaitAll().filter { it.items.isNotEmpty() }
+			val results = groups.map { (stringRes, itemKinds) ->
+				async { stringRes to searchRepository.search(trimmed, itemKinds) }
+			}.awaitAll()
+			// Every group failing means the server couldn't be searched, not that nothing matched
+			_libraryFailed.value = results.all { (_, result) -> result.isFailure }
+			_searchResultsFlow.value = results
+				.map { (stringRes, result) -> SearchResultGroup(stringRes, result.getOrNull().orEmpty()) }
+				.filter { it.items.isNotEmpty() }
 			_isSearching.value = false
 		}
 

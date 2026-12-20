@@ -56,7 +56,7 @@ class SeerrDiscoverFragment : Fragment() {
 
 	/** Hands the trailer to a YouTube app. */
 	private fun playTrailer(key: String) {
-		if (!TrailerUtils.openYouTube(requireContext(), key)) {
+		if (!TrailerUtils.playYouTube(requireContext(), key)) {
 			Toast.makeText(requireContext(), R.string.seerr_trailer_unavailable, Toast.LENGTH_LONG).show()
 		}
 	}

@@ -35,11 +35,7 @@ class ExternalAppRepository(
 		if (!useExternalPlayer) return null
 
 		// Resolve external app information
-		val resolvedInfo = userPreferences[UserPreferences.externalPlayerComponentName]
-			.takeIf { it.isNotEmpty() }
-			?.let(ComponentName::unflattenFromString)
-			?.runCatching { context.packageManager.getActivityInfo(this, 0) }
-			?.getOrNull()
+		val resolvedInfo = getConfiguredExternalPlayerApp(context)
 		if (resolvedInfo != null) return resolvedInfo
 
 		// Fallback in case the app is uninstalled or unavailable for some other reason
@@ -52,6 +48,14 @@ class ExternalAppRepository(
 		// First compatible, or none
 		return externalApps.firstOrNull()?.activityInfo
 	}
+
+	/** The player app picked in settings, if it is still installed, whether or not it is switched on. */
+	fun getConfiguredExternalPlayerApp(context: Context): ActivityInfo? =
+		userPreferences[UserPreferences.externalPlayerComponentName]
+			.takeIf { it.isNotEmpty() }
+			?.let(ComponentName::unflattenFromString)
+			?.runCatching { context.packageManager.getActivityInfo(this, 0) }
+			?.getOrNull()
 
 	fun setExternalPlayerapp(activityInfo: ActivityInfo?) {
 		if (activityInfo == null) {

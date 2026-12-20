@@ -104,6 +104,16 @@ fun FullDetailsFragment.showDetailsMenu(
 	if (identifyButton?.isVisible == false) {
 		item(getString(R.string.erg_identify)) { showIdentifyDialog(baseItemDto) }
 	}
+
+	// Erg: folded buttons whose action lives in the button itself
+	if (mWatchedToggleButton?.isVisible == false) {
+		val playedLabel = if (mBaseItem.userData?.played == true) R.string.lbl_mark_unplayed else R.string.lbl_mark_played
+		item(getString(playedLabel)) { togglePlayed() }
+	}
+
+	if (deleteButton?.isVisible == false) {
+		item(getString(R.string.lbl_delete)) { deleteButton.performClick() }
+	}
 }.showIfNotEmpty()
 
 fun FullDetailsFragment.createFakeSeriesTimerBaseItemDto(timer: SeriesTimerInfoDto) = BaseItemDto(
@@ -114,6 +124,16 @@ fun FullDetailsFragment.createFakeSeriesTimerBaseItemDto(timer: SeriesTimerInfoD
 	name = timer.name,
 	overview = timer.getSeriesOverview(requireContext()),
 )
+
+/**
+ * Erg: the Watched and Favorite buttons keep one label and show their state by color; say what
+ * pressing them does for TalkBack ("Mark unplayed", "Remove favorite").
+ */
+fun FullDetailsFragment.updateToggleDescriptions() {
+	val userData = mBaseItem.userData
+	mWatchedToggleButton?.contentDescription = getString(if (userData?.played == true) R.string.lbl_mark_unplayed else R.string.lbl_mark_played)
+	favButton?.contentDescription = getString(if (userData?.isFavorite == true) R.string.lbl_remove_favorite else R.string.lbl_add_favorite)
+}
 
 fun FullDetailsFragment.toggleFavorite() {
 	val itemMutationRepository by inject<ItemMutationRepository>()
@@ -126,6 +146,7 @@ fun FullDetailsFragment.toggleFavorite() {
 		)
 		mBaseItem = mBaseItem.copyWithUserData(userData)
 		favButton.isActivated = userData.isFavorite
+		updateToggleDescriptions()
 		dataRefreshService.lastFavoriteUpdate = Instant.now()
 	}
 }
@@ -141,6 +162,7 @@ fun FullDetailsFragment.togglePlayed() {
 		)
 		mBaseItem = mBaseItem.copyWithUserData(userData)
 		mWatchedToggleButton.isActivated = userData.played
+		updateToggleDescriptions()
 
 		// Adjust resume
 		mResumeButton?.apply {
@@ -162,10 +184,19 @@ fun FullDetailsFragment.togglePlayed() {
 fun FullDetailsFragment.playTrailers() {
 	val localTrailerCount = mBaseItem.localTrailerCount ?: 0
 
+	// Erg: a YouTube trailer plays in the app when that's on (Settings > Playback)
+	val inAppTrailer = if (localTrailerCount < 1) org.jellyfin.androidtv.util.sdk.TrailerUtils.inAppTrailerId(mBaseItem) else null
+	if (inAppTrailer != null) {
+		org.jellyfin.androidtv.ui.trailer.TrailerPlayerActivity.start(requireContext(), inAppTrailer)
+		return
+	}
+
 	// External trailer
 	if (localTrailerCount < 1) try {
 		val intent = getExternalTrailerIntent(requireContext(), mBaseItem)
 		if (intent != null) startActivity(intent)
+		// Erg: no app can open the trailer (often no YouTube app): say so instead of doing nothing
+		else Toast.makeText(requireContext(), getString(R.string.erg_trailer_unavailable), Toast.LENGTH_LONG).show()
 	} catch (exception: ActivityNotFoundException) {
 		Timber.w(exception, "Unable to open external trailer")
 		Toast.makeText(
@@ -215,11 +246,19 @@ fun FullDetailsFragment.populatePreviousButton() {
 	val api by inject<ApiClient>()
 
 	lifecycleScope.launch {
-		val siblings = withContext(Dispatchers.IO) {
-			api.tvShowsApi.getEpisodes(
-				seriesId = requireNotNull(mBaseItem.seriesId),
-				adjacentTo = mBaseItem.id,
-			).content
+		// Erg: a failed lookup (network, server) just leaves the button hidden instead of crashing
+		val siblings = try {
+			withContext(Dispatchers.IO) {
+				api.tvShowsApi.getEpisodes(
+					seriesId = requireNotNull(mBaseItem.seriesId),
+					adjacentTo = mBaseItem.id,
+				).content
+			}
+		} catch (err: ApiClientException) {
+			Timber.w(err, "Failed to find the previous episode")
+			mPrevButton.isVisible = false
+			showMoreButtonIfNeeded()
+			return@launch
 		}
 
 		val currentIndex = siblings.items.indexOfFirst { it.id == mBaseItem.id }
@@ -438,6 +477,8 @@ fun FullDetailsFragment.createSeerrMissingSeasonsButton(item: BaseItemDto): org.
 		tmdbId = id
 		button.setLabel(resources.getQuantityString(R.plurals.seerr_missing_seasons_n, missing.size, missing.size))
 		button.visibility = View.VISIBLE
+		// Erg: one more button; fold others into More if that takes the row past its budget
+		showMoreButtonIfNeeded()
 		// The button row only holds buttons that were visible when it was drawn
 		rebindActions()
 	}

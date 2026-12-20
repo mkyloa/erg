@@ -4,6 +4,10 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.mockk.every
+import io.mockk.mockk
+import org.jellyfin.androidtv.preference.UserSettingPreferences
+import org.jellyfin.preference.stringPreference
 import org.jellyfin.androidtv.ui.home.PinnedRow
 import org.jellyfin.androidtv.ui.home.PinnedRowType
 import org.jellyfin.androidtv.ui.home.PinnedRows
@@ -20,6 +24,17 @@ class ErgFeatureTests : FunSpec({
 		ErgUpdater.isNewer("1.0.0-beta.2", "1.0.0") shouldBe false
 		ErgUpdater.isNewer("1.0.0-beta.3", "1.0.0-beta.2") shouldBe true
 		ErgUpdater.isNewer("0.9", "1.0.0") shouldBe false
+	}
+
+	test("pinned rows skip entries this version can't read instead of dropping all") {
+		val pref = stringPreference("erg_pinned_rows", "")
+		fun prefsWith(raw: String) = mockk<UserSettingPreferences> {
+			every { pinnedRows } returns pref
+			every { this@mockk[pref] } returns raw
+		}
+		val raw = """[{"type":"COLLECTION","id":"a","name":"Bond"},{"type":"SOMETHING_NEW","id":"b","name":"x"}]"""
+		PinnedRows.load(prefsWith(raw)) shouldBe listOf(PinnedRow(PinnedRowType.COLLECTION, "a", "Bond"))
+		PinnedRows.load(prefsWith("not json")) shouldBe emptyList()
 	}
 
 	test("pinned rows query the right items") {

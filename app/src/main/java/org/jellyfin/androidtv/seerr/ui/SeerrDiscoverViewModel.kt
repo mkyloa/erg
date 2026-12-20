@@ -151,6 +151,8 @@ sealed interface SeerrDetailState {
 		val loading: Boolean = true,
 		val busy: Set<Int> = emptySet(),
 		val message: String? = null,
+		/** Requests fetched from Seerr so far, including ones [items] leaves out; the next page's offset. */
+		val fetched: Int = 0,
 	) : SeerrDetailState
 }
 
@@ -235,7 +237,8 @@ class SeerrDiscoverViewModel(
 
 				_state.value = if (sections.none { it is SeerrRow }) {
 					// Every row failed: surface why (usually the server is unreachable)
-					val reason = runCatching { seerr.trending() }.exceptionOrNull()?.message ?: "no content"
+					val reason = runCatching { seerr.trending() }.exceptionOrNull()?.message
+						?: seerr.string(org.jellyfin.androidtv.R.string.seerr_error_no_content)
 					if (!seerr.hasSession) SeerrDiscoverState.NeedsSetup else SeerrDiscoverState.Error(reason)
 				} else SeerrDiscoverState.Content(sections)
 			} catch (err: CancellationException) {
@@ -454,7 +457,7 @@ class SeerrDiscoverViewModel(
 	// --- Requests -----------------------------------------------------------------------------
 
 	fun openRequests() = push { id ->
-		val user = seerr.signedInUser.value ?: seerr.refreshUser() ?: error("Not signed in to Seerr")
+		val user = seerr.signedInUser.value ?: seerr.refreshUser() ?: error(seerr.string(org.jellyfin.androidtv.R.string.seerr_error_not_signed_in))
 		val canManage = user.canManageRequests
 		// Managers land on what's waiting for them
 		updateEntry(id) { SeerrDetailState.Requests(if (canManage) SeerrRequestsTab.PENDING else SeerrRequestsTab.MINE, canManage) }
@@ -480,7 +483,9 @@ class SeerrDiscoverViewModel(
 	private suspend fun loadRequestsPage(id: Int, reset: Boolean) {
 		val requests = _stack.value.firstOrNull { it.id == id }?.state as? SeerrDetailState.Requests ?: return
 		val tab = requests.tab
-		val skip = if (reset) 0 else requests.items.size
+		// Erg: page on what Seerr returned, not on what's shown: resolve() drops requests without
+		// media, which made the offset drift and refetch or skip requests
+		val skip = if (reset) 0 else requests.fetched
 		val userId = seerr.signedInUser.value?.id
 		val page = try {
 			seerr.requests(filter = tab.filter, take = REQUESTS_PAGE, skip = skip, requestedBy = if (tab.mineOnly) userId else null)
@@ -491,15 +496,22 @@ class SeerrDiscoverViewModel(
 			return
 		}
 		val items = resolve(page.results)
+		var addedNothing = false
 		updateEntry(id) { state ->
 			// The tab may have changed while this page loaded
 			if (state !is SeerrDetailState.Requests || state.tab != tab) return@updateEntry state
+			val merged = (if (reset) items else state.items + items).distinctBy { it.request.id }
+			val hasMore = page.pageInfo.page < page.pageInfo.pages && page.results.isNotEmpty()
+			addedNothing = hasMore && merged.size == state.items.size && !reset
 			state.copy(
-				items = (if (reset) items else state.items + items).distinctBy { it.request.id },
-				hasMore = page.pageInfo.page < page.pageInfo.pages,
-				loading = false,
+				items = merged,
+				hasMore = hasMore,
+				loading = addedNothing,
+				fetched = (if (reset) 0 else state.fetched) + page.results.size,
 			)
 		}
+		// The list only asks for more when it grows, so a page that showed nothing new would stall it
+		if (addedNothing) loadRequestsPage(id, reset = false)
 	}
 
 	/** Approves or declines a request (request managers only). */
@@ -520,7 +532,9 @@ class SeerrDiscoverViewModel(
 							else -> item.copy(request = item.request.copy(status = updated.status ?: item.request.status))
 						}
 					}
-					state.copy(items = items, busy = state.busy - requestId)
+					// The server's pending list shrank by one too; keep the next page's offset in step
+					val removed = state.items.size - items.size
+					state.copy(items = items, busy = state.busy - requestId, fetched = (state.fetched - removed).coerceAtLeast(0))
 				}
 			} catch (err: CancellationException) {
 				throw err

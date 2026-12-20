@@ -15,6 +15,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -61,6 +63,7 @@ import org.jellyfin.androidtv.util.apiclient.itemImages
 import org.jellyfin.androidtv.util.apiclient.parentImages
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.sockets.subscribe
+import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.LibraryChangedMessage
 import org.jellyfin.sdk.model.api.UserDataChangedMessage
 import org.koin.android.ext.android.inject
@@ -93,7 +96,10 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 	// Erg: the pinned rows on screen and the setting they were built from, so pin changes show up on return
 	private var builtPins: String? = null
 	private var pinnedHomeRows: List<Row> = emptyList()
-	private var firstCuratedRow: Row? = null
+	// Erg: where pinned rows go when they are rebuilt: before the first curated row, else after the
+	// last row above them. Any of these can remove itself once it loads empty, so keep them all.
+	private var addedCuratedRows: List<Row> = emptyList()
+	private var rowsAbovePinned: List<Row> = emptyList()
 	// Special rows
 	private val notificationsRow by lazy { NotificationsHomeFragmentRow(lifecycleScope, notificationsRepository) }
 	private val nowPlaying by lazy { HomeFragmentNowPlayingRow(lifecycleScope, playbackManager, mediaManager) }
@@ -129,8 +135,18 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 			if (!isActive) return@launch
 
 			Timber.d("Starting parallel loading of ${homesections.size} home sections")
-			val userViewsDeferred = async(Dispatchers.IO) {
-				userViewsRepository.views.first()
+			// Erg: only fetched when a section needs it, and a failed request leaves that section
+			// empty instead of failing the whole home load (an unawaited failed async still cancels
+			// this coroutine and reaches the uncaught exception handler)
+			val userViewsDeferred = async(Dispatchers.IO, start = CoroutineStart.LAZY) {
+				try {
+					userViewsRepository.views.first()
+				} catch (err: CancellationException) {
+					throw err
+				} catch (err: Exception) {
+					Timber.w(err, "Failed to load user views for home")
+					emptyList<BaseItemDto>()
+				}
 			}
 
 			val classicLayout = userSettingPreferences[userSettingPreferences.useClassicHomeScreen]
@@ -161,6 +177,8 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 					}
 				}
 			}.awaitAll()
+			// A lazy child that never started would otherwise keep this job from completing
+			userViewsDeferred.cancel()
 
 			sectionRows.forEach { sectionResult ->
 				when (sectionResult) {
@@ -202,6 +220,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 					}
 				}
 				val beforePinned = rowsAdapter.size()
+				rowsAbovePinned = (0 until beforePinned).mapNotNull { rowsAdapter.get(it) }
 				pinned.forEach { row ->
 					runCatching { row.addToRowsAdapter(requireContext(), cardPresenter, rowsAdapter) }
 						.onFailure { Timber.e(it, "Error adding pinned row") }
@@ -214,7 +233,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 						.onFailure { Timber.e(it, "Error adding curated row") }
 				}
 
-				firstCuratedRow = rowsAdapter.get(beforeCurated)
+				addedCuratedRows = (beforeCurated until rowsAdapter.size()).mapNotNull { rowsAdapter.get(it) }
 
 				// Wire up Live TV sibling rows so the On Now row removes the buttons row when empty
 				for (i in 0 until rowsAdapter.size()) {
@@ -283,8 +302,9 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 		val anchor = pinnedHomeRows.firstNotNullOfOrNull { row -> rowsAdapter.indexOf(row).takeIf { it >= 0 } }
 		pinnedHomeRows.forEach { rowsAdapter.remove(it) }
 		val insertAt = anchor
-			?: firstCuratedRow?.let { row -> rowsAdapter.indexOf(row).takeIf { it >= 0 } }
-			?: rowsAdapter.size()
+			?: addedCuratedRows.firstNotNullOfOrNull { row -> rowsAdapter.indexOf(row).takeIf { it >= 0 } }
+			?: rowsAbovePinned.lastOrNull { rowsAdapter.indexOf(it) >= 0 }?.let { rowsAdapter.indexOf(it) + 1 }
+			?: 0
 
 		// Rows add themselves at the end (their adapters keep a reference to rowsAdapter), then move into place
 		val before = rowsAdapter.size()
@@ -299,6 +319,12 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 		pinnedHomeRows = added
 	}
 
+	/** Rebuilds the pinned rows when the pins changed since they were built (e.g. in settings). */
+	fun reloadPinnedRowsIfChanged() {
+		val pins = userSettingPreferences[userSettingPreferences.pinnedRows]
+		if (builtPins != null && pins != builtPins) reloadPinnedRows(pins)
+	}
+
 	override fun onResume() {
 		super.onResume()
 
@@ -310,8 +336,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 		}
 
 		if (!justLoaded) {
-			val pins = userSettingPreferences[userSettingPreferences.pinnedRows]
-			if (builtPins != null && pins != builtPins) reloadPinnedRows(pins)
+			reloadPinnedRowsIfChanged()
 			refreshCurrentItem()
 			refreshRows()
 		} else {
@@ -554,6 +579,17 @@ private inner class ItemViewSelectedListener : OnItemViewSelectedListener {
 }
 
 	companion object {
+		/** Erg: refreshes the pinned rows of any home screen showing in [activity] (e.g. after a card menu pin). */
+		@JvmStatic
+		fun reloadPinnedRowsIn(activity: androidx.fragment.app.FragmentActivity) {
+			fun visit(manager: androidx.fragment.app.FragmentManager) {
+				manager.fragments.forEach { fragment ->
+					if (fragment is HomeRowsFragment && fragment.view != null) fragment.reloadPinnedRowsIfChanged()
+					if (fragment.isAdded) visit(fragment.childFragmentManager)
+				}
+			}
+			visit(activity.supportFragmentManager)
+		}
 		// Distance from the top of the rows area to the selected row
 		const val ROW_ALIGNMENT_DP = 24
 	}

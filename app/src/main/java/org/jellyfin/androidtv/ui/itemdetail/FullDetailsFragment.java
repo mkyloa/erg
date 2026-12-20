@@ -148,6 +148,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
     private ArrayList<MediaSourceInfo> versions;
     private final Lazy<org.jellyfin.sdk.api.client.ApiClient> api = inject(org.jellyfin.sdk.api.client.ApiClient.class);
     private final Lazy<UserPreferences> userPreferences = inject(UserPreferences.class);
+    private final Lazy<org.jellyfin.androidtv.data.repository.ExternalAppRepository> externalAppRepository = inject(org.jellyfin.androidtv.data.repository.ExternalAppRepository.class);
     private final Lazy<DataRefreshService> dataRefreshService = inject(DataRefreshService.class);
     private final Lazy<BackgroundService> backgroundService = inject(BackgroundService.class);
     final Lazy<MediaManager> mediaManager = inject(MediaManager.class);
@@ -366,7 +367,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
 
     private void updateWatched() {
         if (mWatchedToggleButton != null && mBaseItem != null && mBaseItem.getUserData() != null) {
-            mWatchedToggleButton.setActivated(mBaseItem.getUserData().getPlayed());
+            mWatchedToggleButton.setActivated(mBaseItem.getUserData().getPlayed()); FullDetailsFragmentHelperKt.updateToggleDescriptions(this);
         }
     }
 
@@ -436,9 +437,9 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             mDetailsOverviewRow = new MyDetailsOverviewRow(item);
 
             // Erg: the poster goes in the picture frame; the logo replaces the text title.
-            // An episode keeps its own name as text instead of falling back to the series logo.
+            // Episodes and seasons keep their own name as text instead of falling back to the series logo.
             String primaryImageUrl = imageHelper.getValue().getPrimaryImageUrl(mBaseItem, false, null, posterHeight);
-            if (item.getType() != BaseItemKind.EPISODE) {
+            if (item.getType() != BaseItemKind.EPISODE && item.getType() != BaseItemKind.SEASON) {
                 mDetailsOverviewRow.setLogoUrl(imageHelper.getValue().getLogoImageUrl(mBaseItem, 800));
             }
 
@@ -839,7 +840,10 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             mDetailsOverviewRow.addAction(playButton);
 
             // Add External Player button
-            if (BaseItemExtensionsKt.canPlay(mBaseItem) && mBaseItem.getMediaSources() != null && !mBaseItem.getMediaSources().isEmpty()) {
+            // Erg: only when an external player has been picked in settings; otherwise it's an
+            // extra button on every page that hands the video to whatever app claims it
+            if (BaseItemExtensionsKt.canPlay(mBaseItem) && mBaseItem.getMediaSources() != null && !mBaseItem.getMediaSources().isEmpty()
+                    && externalAppRepository.getValue().getConfiguredExternalPlayerApp(requireContext()) != null) {
                 DetailButton externalPlayerButton = DetailButton.create(requireContext(),
                         R.drawable.ic_playback,
                     getString(R.string.lbl_play_external), new View.OnClickListener() {
@@ -1042,7 +1046,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         if (userData != null && mProgramInfo == null) {
             if (mBaseItem.getType() != BaseItemKind.MUSIC_ARTIST && mBaseItem.getType() != BaseItemKind.PERSON) {
                 mWatchedToggleButton = DetailButton.create(requireContext(), R.drawable.ic_watch, getString(R.string.lbl_watched), markWatchedListener);
-                mWatchedToggleButton.setActivated(userData.getPlayed());
+                mWatchedToggleButton.setActivated(userData.getPlayed()); FullDetailsFragmentHelperKt.updateToggleDescriptions(this);
                 mDetailsOverviewRow.addAction(mWatchedToggleButton);
             }
 
@@ -1053,7 +1057,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
                     FullDetailsFragmentHelperKt.toggleFavorite(FullDetailsFragment.this);
                 }
             });
-            favButton.setActivated(userData.isFavorite());
+            favButton.setActivated(userData.isFavorite()); FullDetailsFragmentHelperKt.updateToggleDescriptions(this);
             mDetailsOverviewRow.addAction(favButton);
         }
 
@@ -1138,10 +1142,15 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
 
         }
 
-        if (BaseItemExtensionsKt.canPlay(mBaseItem) && mBaseItem.getId() != null) {
+        // Erg: subtitle search only works for a single video (not series, seasons, music or live TV)
+        if (BaseItemExtensionsKt.canPlay(mBaseItem) && mBaseItem.getId() != null
+                && mBaseItem.getMediaType() == MediaType.VIDEO
+                && !Boolean.TRUE.equals(mBaseItem.isFolder())
+                && mBaseItem.getType() != BaseItemKind.TV_CHANNEL
+                && mBaseItem.getType() != BaseItemKind.PROGRAM) {
             DetailButton pluginButton = DetailButton.create(requireContext(),
                     R.drawable.ic_select_subtitle,
-                getString(R.string.pref_subtitles), new View.OnClickListener() {
+                getString(R.string.erg_find_subtitles), new View.OnClickListener() {
                     @Override
                     public void onClick(View v) {
                         showSubtitleSearch();
@@ -1151,8 +1160,9 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         }
 
         // Erg: "N missing seasons" from Seerr, shown once Seerr confirms there are some
+        // Erg: shown once Seerr answers, so it goes last (after More, below): appearing there
+        // doesn't move the buttons the user may already be on
         DetailButton seerrButton = FullDetailsFragmentHelperKt.createSeerrMissingSeasonsButton(this, mBaseItem);
-        if (seerrButton != null) mDetailsOverviewRow.addAction(seerrButton);
 
         // Erg: Jellyfin's Identify, for administrators on movies and shows
         if (Identify.isAvailable(mBaseItem)) {
@@ -1175,6 +1185,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
 
         moreButton.setVisibility(View.GONE);
         mDetailsOverviewRow.addAction(moreButton);
+        if (seerrButton != null) mDetailsOverviewRow.addAction(seerrButton);
         if (mBaseItem.getType() != BaseItemKind.EPISODE)
             showMoreButtonIfNeeded();  //Episodes check for previous and then call this above
     }
@@ -1222,12 +1233,10 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         if (shuffleButton != null) actionsList.add(shuffleButton);
         if (favButton != null) actionsList.add(favButton);
         if (goToSeriesButton != null) actionsList.add(goToSeriesButton);
-        if (mVersionsButton != null) actionsList.add(mVersionsButton);
-        if (mRecordButton != null) actionsList.add(mRecordButton);
-        if (mRecSeriesButton != null) actionsList.add(mRecSeriesButton);
-        if (mSeriesSettingsButton != null) actionsList.add(mSeriesSettingsButton);
+        // Erg: only buttons the More menu can stand in for may fold into it. Versions and the
+        // recording buttons have no menu entry, and Previous episode is hidden on purpose on a
+        // first episode (folding logic would show it again), so those stay out of this list.
         if (mWatchedToggleButton != null) actionsList.add(mWatchedToggleButton);
-        if (mPrevButton != null) actionsList.add(mPrevButton);
         if (deleteButton != null) actionsList.add(deleteButton);
         if (identifyButton != null) actionsList.add(identifyButton);
 
@@ -1351,7 +1360,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
 
     private void showSubtitleSearch() {
         if (mBaseItem == null || mBaseItem.getId() == null) {
-            Utils.showToast(requireContext(), "Item not available");
+            Utils.showToast(requireContext(), getString(R.string.erg_item_not_available));
             return;
         }
 
@@ -1374,10 +1383,10 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         FullDetailsFragmentHelperKt.getItem(this, mBaseItem.getId(), updatedItem -> {
             if (updatedItem != null) {
                 mBaseItem = updatedItem;
-                // Refresh the UI with updated item information
-                if (mDorPresenter != null && mDetailsOverviewRow != null) {
-                    mDorPresenter.getViewHolder().setItem(mDetailsOverviewRow);
-                }
+                // Refresh the UI with updated item information (e.g. a downloaded subtitle).
+                // Erg: the row kept the old item, and the holder is null once the row is unbound.
+                if (mDetailsOverviewRow != null) mDetailsOverviewRow.setItem(updatedItem);
+                rebindActions();
             }
             return null;
         });

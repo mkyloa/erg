@@ -34,10 +34,24 @@ class CarouselViewModel(
         loadFeaturedItems()
     }
 
+    // Erg: the options the items were last loaded with, to reload only when they change
+    private var loadedOptions: Pair<CarouselSortBy, Boolean>? = null
+
+    private fun currentOptions() =
+        userPreferences[UserPreferences.carouselSortBy] to userPreferences[UserPreferences.carouselIncludeSeries]
+
+    /** Reloads the items when the carousel's sort or "include series" setting changed. */
+    fun refreshIfSettingsChanged() {
+        if (loadedOptions != null && currentOptions() != loadedOptions) loadFeaturedItems()
+    }
+
     fun loadFeaturedItems() {
+        loadedOptions = currentOptions()
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 _uiState.value = CarouselUiState.Loading
+                // A new list may be shorter than the old one
+                _activeIndex.value = 0
 
                 val carouselSortBy: CarouselSortBy = userPreferences[UserPreferences.carouselSortBy]
                 val sortBy = setOf(carouselSortBy.itemSortBy)

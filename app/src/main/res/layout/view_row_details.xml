@@ -173,29 +173,26 @@
 
         </LinearLayout>
 
+        <!-- Erg: the poster sits right-aligned in the space right of the text column. This frame
+             was sized for a 16:9 logo (minWidth 320dp), wider than the ~238dp between the guides,
+             so it overflowed the screen and the poster landed at its left edge over the text. -->
         <FrameLayout
             android:id="@+id/frameLayout"
-            android:layout_width="181dp"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:minWidth="320dp"
-            android:minHeight="180dp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintDimensionRatio="16:9"
             app:layout_constraintEnd_toEndOf="@id/guide_right_end"
-            app:layout_constraintHorizontal_bias="0.702"
             app:layout_constraintStart_toStartOf="@+id/guide_main_end"
-            app:layout_constraintTop_toTopOf="@+id/guide_top"
-            app:layout_constraintVertical_bias="0.0">
+            app:layout_constraintTop_toTopOf="@+id/guide_top">
 
             <org.jellyfin.androidtv.ui.AsyncImageView
                 android:id="@+id/mainImage"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_gravity="end|top"
                 android:adjustViewBounds="true"
                 android:background="@drawable/shape_card"
-                android:scaleType="fitXY"
-                tools:layout_editor_absoluteX="746dp"
-                tools:layout_editor_absoluteY="186dp"
+                android:maxHeight="300dp"
+                android:scaleType="fitCenter"
                 tools:srcCompat="@drawable/app_banner" />
 
         </FrameLayout>

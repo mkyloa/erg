@@ -90,6 +90,11 @@ fun HomeToolbar(
 ) {
 	val showLiveTvButton = userSettingPreferences.get(userSettingPreferences.showLiveTvButton)
 	val showRandomButton = userSettingPreferences.get(userSettingPreferences.showRandomButton)
+	// Re-read when the settings overlay closes, where Seerr gets set up
+	val seerr = koinInject<org.jellyfin.androidtv.seerr.SeerrClient>()
+	val settingsVisible by org.koin.compose.viewmodel.koinActivityViewModel<org.jellyfin.androidtv.ui.settings.compat.SettingsViewModel>()
+		.visible.collectAsState()
+	val seerrConfigured = remember(settingsVisible) { seerr.isConfigured }
 
 	// Centered on its resting width. Focused buttons widen into labeled pills; they grow to the
 	// right instead of re-centering and shifting the whole bar.
@@ -117,11 +122,13 @@ fun HomeToolbar(
 			ToolbarButton(R.drawable.ic_search, stringResource(R.string.lbl_search), openSearch)
 			ToolbarButton(R.drawable.ic_house, stringResource(R.string.erg_home), openLibrary)
 			LibraryTabs()
+			// Erg: browsing first, then extras, Settings last. Discover only once Seerr is set up
+			// (Settings > Seerr); before that it only led to a setup message.
+			ToolbarButton(R.drawable.ic_heart, stringResource(R.string.lbl_favorites), onFavoritesClick)
+			if (seerrConfigured) ToolbarButton(R.drawable.ic_discover, stringResource(R.string.seerr_discover), openDiscover)
 			if (showLiveTvButton) ToolbarButton(R.drawable.ic_live, stringResource(R.string.lbl_live_tv), openLiveTv)
 			if (showRandomButton) RandomMovieButton(openRandomMovie)
 			ToolbarButton(R.drawable.ic_settings, stringResource(R.string.lbl_settings), openSettings)
-			ToolbarButton(R.drawable.ic_heart, stringResource(R.string.lbl_favorites), onFavoritesClick)
-			ToolbarButton(R.drawable.ic_discover, stringResource(R.string.seerr_discover), openDiscover)
 		}
 	}
 }
@@ -236,10 +243,14 @@ private fun RandomMovieButton(openRandomMovie: (BaseItemDto) -> Unit) {
 	val api = koinInject<ApiClient>()
 	val userViewsRepository = koinInject<UserViewsRepository>()
 	val coroutineScope = rememberCoroutineScope()
+	// Erg: ignore presses while a pick is on its way, and tell a failed request from "no movies"
+	var picking by remember { mutableStateOf(false) }
 
 	ToolbarButton(R.drawable.ic_shuffle, stringResource(R.string.lbl_random)) {
+		if (picking) return@ToolbarButton
+		picking = true
 		coroutineScope.launch {
-			val movie = runCatching {
+			val result = runCatching {
 				withContext(Dispatchers.IO) {
 					val movies = userViewsRepository.views.first().find {
 						it.collectionType == CollectionType.MOVIES || it.name?.equals("Movies", ignoreCase = true) == true
@@ -252,11 +263,16 @@ private fun RandomMovieButton(openRandomMovie: (BaseItemDto) -> Unit) {
 						limit = 1,
 					).content.items.firstOrNull()
 				}
-			}.onFailure { Timber.e(it, "Error getting random movie") }.getOrNull()
+			}.onFailure { Timber.e(it, "Error getting random movie") }
+			picking = false
 
 			// Back on the main thread: toasts from a background thread crash
-			if (movie != null) openRandomMovie(movie)
-			else Toast.makeText(context, R.string.erg_random_none, Toast.LENGTH_LONG).show()
+			val movie = result.getOrNull()
+			when {
+				movie != null -> openRandomMovie(movie)
+				result.isFailure -> Toast.makeText(context, R.string.erg_random_failed, Toast.LENGTH_LONG).show()
+				else -> Toast.makeText(context, R.string.erg_random_none, Toast.LENGTH_LONG).show()
+			}
 		}
 	}
 }

@@ -176,6 +176,9 @@ dependencies {
 	// MPV player engine (libmpv for Android, GPL-3.0-or-later)
 	implementation(libs.libmpv)
 
+	// In-app YouTube trailers (NewPipe Extractor, GPL-3.0-or-later)
+	implementation(libs.newpipe.extractor)
+
 	// QR codes for Quick Connect sign-in
 	implementation(libs.zxing.core)
 	implementation(libs.accompanist.permissions)

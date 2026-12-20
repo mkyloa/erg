@@ -142,6 +142,8 @@ fun FeaturedCarousel(
 	items: List<CarouselItem>,
 	onItemSelected: (CarouselItem) -> Unit,
 	modifier: Modifier = Modifier,
+	/** Erg: OK on the banner ("Watch Now"); holding OK, Menu or Info opens [onItemSelected] instead. */
+	onItemPlay: (CarouselItem) -> Unit = onItemSelected,
 	isPaused: Boolean = false,
 	activeIndex: Int = 0,
 	onActiveIndexChanged: (Int) -> Unit = {}
@@ -199,6 +201,7 @@ fun FeaturedCarousel(
 		items = items,
 		currentIndex = currentIndex,
 		onItemSelected = onItemSelected,
+		onItemPlay = onItemPlay,
 		onNavigate = { newIndex ->
 			currentIndex = newIndex
 			actualCarouselIndex = newIndex
@@ -221,15 +224,22 @@ private fun Android12CompatibleCarousel(
 	items: List<CarouselItem>,
 	currentIndex: Int,
 	onItemSelected: (CarouselItem) -> Unit,
+	onItemPlay: (CarouselItem) -> Unit,
 	onNavigate: (Int) -> Unit,
 	onManualNavigation: (Boolean) -> Unit,
 	isCarouselFocused: Boolean,
 	borderAlpha: Float,
 	modifier: Modifier = Modifier
 ) {
-	val carouselDescription = androidx.compose.ui.res.stringResource(org.jellyfin.androidtv.R.string.erg_featured_carousel)
+	// Erg: the title is often shown as a logo image only, so say it (and where we are) for TalkBack
+	val carouselDescription = items.getOrNull(currentIndex)?.let { item ->
+		androidx.compose.ui.res.stringResource(org.jellyfin.androidtv.R.string.erg_featured_carousel_item, item.title, currentIndex + 1, items.size)
+	} ?: androidx.compose.ui.res.stringResource(org.jellyfin.androidtv.R.string.erg_featured_carousel)
 	val carouselFocusRequester = remember { FocusRequester() }
 	var carouselHasFocus by remember { mutableStateOf(false) }
+	// OK plays on release; held down long enough it opens the details instead
+	var okLongPressed by remember { mutableStateOf(false) }
+	var okDown by remember { mutableStateOf(false) }
 
 	Box(
 		modifier = modifier
@@ -241,13 +251,38 @@ private fun Android12CompatibleCarousel(
 				timber.log.Timber.d("Android12CompatibleCarousel focus changed: ${focusState.isFocused}")
 			}
 			.onKeyEvent { keyEvent ->
+				val item = items.getOrNull(currentIndex) ?: return@onKeyEvent false
+				if (keyEvent.key == Key.DirectionCenter || keyEvent.key == Key.Enter) {
+					when (keyEvent.type) {
+						KeyEventType.KeyDown -> {
+							if (keyEvent.nativeKeyEvent.repeatCount == 0) {
+								okDown = true
+								okLongPressed = false
+							} else if (okDown && !okLongPressed) {
+								okLongPressed = true
+								onItemSelected(item)
+							}
+						}
+						KeyEventType.KeyUp -> {
+							if (okDown && !okLongPressed) onItemPlay(item)
+							okDown = false
+							okLongPressed = false
+						}
+					}
+					return@onKeyEvent true
+				}
+
 				if (keyEvent.type != KeyEventType.KeyDown) {
 					return@onKeyEvent false
 				}
 
 				when (keyEvent.key) {
-					Key.DirectionCenter, Key.Enter -> {
-						onItemSelected(items[currentIndex])
+					Key.MediaPlay, Key.MediaPlayPause -> {
+						onItemPlay(item)
+						true
+					}
+					Key.Menu, Key.Info -> {
+						onItemSelected(item)
 						true
 					}
 					Key.DirectionLeft -> {
@@ -638,7 +673,7 @@ private fun WatchNowButton(onItemSelected: () -> Unit) {
 		)
 		Spacer(Modifier.size(3.6.dp))
 		Text(
-			text = "Watch Now",
+			text = androidx.compose.ui.res.stringResource(org.jellyfin.androidtv.R.string.erg_watch_now),
 			style = MaterialTheme.typography.titleMedium.copy(
 				fontSize = 13.8.sp,
 				fontWeight = FontWeight.Medium

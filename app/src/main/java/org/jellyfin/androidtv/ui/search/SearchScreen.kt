@@ -80,12 +80,16 @@ fun SearchScreen(
 	onNavigateToItem: (BaseRowItem) -> Unit,
 	onVoiceSearch: () -> Unit,
 	modifier: Modifier = Modifier,
-	initialQuery: String? = null
+	initialQuery: String? = null,
+	externalQuery: String? = null,
+	onExternalQueryApplied: () -> Unit = {},
 ) {
 	val context = LocalContext.current
 	val searchResults by viewModel.searchResultsFlow.collectAsStateWithLifecycle()
 	val isSearching by viewModel.isSearching.collectAsStateWithLifecycle()
 	val seerrResults by viewModel.seerrResults.collectAsStateWithLifecycle()
+	val libraryFailed by viewModel.libraryFailed.collectAsStateWithLifecycle()
+	val seerrFailed by viewModel.seerrFailed.collectAsStateWithLifecycle()
 	val trending by viewModel.trending.collectAsStateWithLifecycle()
 
 	// Saveable so the query (and its results) are still there after visiting a result or Seerr
@@ -137,21 +141,28 @@ fun SearchScreen(
 		}
 	}
 
+	// Erg: a voice or system search query replaces what's in the box and searches right away
+	LaunchedEffect(externalQuery) {
+		val external = externalQuery ?: return@LaunchedEffect
+		query = external
+		lastOpenedId = null
+		viewModel.searchImmediately(external)
+		onExternalQueryApplied()
+	}
+
 	LaunchedEffect(searchResults, seerrResults, trending) {
 		val id = lastOpenedId ?: return@LaunchedEffect
 		if (id.startsWith(SEERR_KEY_PREFIX)) {
 			// A Seerr poster: its row may arrive after the library results
 			val shown = if (query.isBlank()) trending else seerrResults
 			if (shown.any { seerrKey(it) == id }) {
-				delay(100)
-				runCatching { returnFocus.requestFocus() }.onFailure { searchFieldFocusRequester.requestFocus() }
+				if (!focusReturn(returnFocus)) searchFieldFocusRequester.requestFocus()
 				lastOpenedId = null
 			}
 			return@LaunchedEffect
 		}
 		if (searchResults.any { group -> group.items.any { it.id.toString() == id } }) {
-			delay(100)
-			runCatching { returnFocus.requestFocus() }.onFailure { searchFieldFocusRequester.requestFocus() }
+			if (!focusReturn(returnFocus)) searchFieldFocusRequester.requestFocus()
 			lastOpenedId = null
 		} else if (searchResults.isNotEmpty() && !isSearching) {
 			lastOpenedId = null
@@ -302,6 +313,8 @@ fun SearchScreen(
 					.weight(1f),
 				contentAlignment = Alignment.Center
 			) {
+				// Erg: a search that failed (server or Seerr unreachable) isn't "no results"
+				val failed = libraryFailed || seerrFailed
 				Column(
 					horizontalAlignment = Alignment.CenterHorizontally,
 					verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -313,15 +326,29 @@ fun SearchScreen(
 						modifier = Modifier.size(64.dp)
 					)
 					Text(
-						text = stringResource(R.string.no_results_found),
+						text = stringResource(if (failed) R.string.erg_search_failed else R.string.no_results_found),
 						color = org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.text,
 						style = MaterialTheme.typography.headlineSmall
 					)
 					Text(
-						text = stringResource(R.string.lbl_search_try),
+						text = stringResource(
+							when {
+								libraryFailed -> R.string.erg_search_failed_server
+								seerrFailed -> R.string.erg_search_failed_seerr
+								else -> R.string.lbl_search_try
+							}
+						),
 						color = org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.textMuted,
 						style = MaterialTheme.typography.bodyMedium
 					)
+					if (failed) {
+						org.jellyfin.androidtv.ui.base.button.Button(
+							onClick = { viewModel.retry(query) },
+							modifier = Modifier.padding(top = 8.dp),
+						) {
+							Text(stringResource(R.string.erg_retry))
+						}
+					}
 				}
 			}
 		}
@@ -499,8 +526,19 @@ private fun SearchResultsList(
 	modifier: Modifier = Modifier
 ) {
 
+	// Erg: bring the row of the result opened last into view, so its card exists to take focus;
+	// one further down the list wasn't composed, and focus fell back to the search box
+	val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+	LaunchedEffect(returnId, results, seerrResults) {
+		val id = returnId ?: return@LaunchedEffect
+		val row = if (id.startsWith(SEERR_KEY_PREFIX)) results.size.takeIf { seerrResults.isNotEmpty() }
+		else results.indexOfFirst { group -> group.items.any { it.id.toString() == id } }.takeIf { it >= 0 }
+		if (row != null) listState.scrollToItem(row)
+	}
+
 	LazyColumn(
 		modifier = modifier,
+		state = listState,
 		verticalArrangement = Arrangement.spacedBy(34.dp)
 	) {
 		items(results, key = { it.labelRes }) { group ->
@@ -529,6 +567,16 @@ private fun SearchResultsList(
 	}
 }
 
+/** Focuses the card opened last once it's on screen; scrolling to it can take a frame or two. */
+private suspend fun focusReturn(returnFocus: FocusRequester): Boolean {
+	repeat(6) {
+		delay(100)
+		// Not on screen yet: throws on older Compose, returns false on newer
+		if (runCatching { returnFocus.requestFocus() }.getOrDefault(false)) return true
+	}
+	return false
+}
+
 private const val SEERR_KEY_PREFIX = "seerr:"
 private fun seerrKey(item: org.jellyfin.androidtv.seerr.SeerrResult) = "$SEERR_KEY_PREFIX${item.mediaType}-${item.id}"
 
@@ -552,7 +600,13 @@ private fun SeerrResultRow(
 			modifier = Modifier.padding(horizontal = 20.dp)
 		)
 
+		val rowState = androidx.compose.foundation.lazy.rememberLazyListState()
+		LaunchedEffect(returnId, items) {
+			val index = items.indexOfFirst { seerrKey(it) == returnId }
+			if (index >= 0) rowState.scrollToItem(index)
+		}
 		LazyRow(
+			state = rowState,
 			horizontalArrangement = Arrangement.spacedBy(12.dp),
 			contentPadding = PaddingValues(horizontal = 20.dp)
 		) {
@@ -586,7 +640,13 @@ private fun SearchResultGroup(
 			modifier = Modifier.padding(horizontal = 20.dp)
 		)
 
+		val rowState = androidx.compose.foundation.lazy.rememberLazyListState()
+		LaunchedEffect(returnId, items) {
+			val index = items.indexOfFirst { it.id.toString() == returnId }
+			if (index >= 0) rowState.scrollToItem(index)
+		}
 		LazyRow(
+			state = rowState,
 			horizontalArrangement = Arrangement.spacedBy(12.dp),
 			contentPadding = PaddingValues(horizontal = 20.dp)
 		) {

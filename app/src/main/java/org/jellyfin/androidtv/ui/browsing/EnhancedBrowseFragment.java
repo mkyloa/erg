@@ -469,7 +469,8 @@ public class EnhancedBrowseFragment extends Fragment implements RowLoader, View.
      */
     private void showLogoOrTitle(BaseRowItem rowItem) {
         String name = rowItem.getName(requireContext());
-        String logoUrl = imageHelper.getValue().getLogoImageUrl(rowItem.getBaseItem(), 670);
+        // Episodes and seasons keep their own text name rather than repeating the series logo
+        String logoUrl = ItemLogos.usesOwnName(rowItem.getBaseItem()) ? null : imageHelper.getValue().getLogoImageUrl(rowItem.getBaseItem(), 670);
         if (logoUrl == null) {
             showTitle(name);
             return;
@@ -479,10 +480,15 @@ public class EnhancedBrowseFragment extends Fragment implements RowLoader, View.
         mTitle.setVisibility(View.GONE);
         mLogo.setContentDescription(name);
         mLogo.setVisibility(View.VISIBLE);
-        mLogo.load(logoUrl, null, null, 1.0, 32);
+        mLogo.setTag(logoUrl);
+        // If the logo can't be loaded, show the text title instead of nothing
+        mLogo.load(logoUrl, null, null, 1.0, 32, () -> {
+            if (mLogo != null && logoUrl.equals(mLogo.getTag())) showTitle(name);
+        });
     }
 
     private void showTitle(String title) {
+        mLogo.setTag(null);
         mLogo.setVisibility(View.GONE);
         mLogo.setImageDrawable(null);
         mTitle.setText(title);

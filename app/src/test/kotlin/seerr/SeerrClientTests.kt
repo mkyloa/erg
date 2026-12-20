@@ -56,7 +56,11 @@ private class Fixture {
 	val prefs = MemoryPrefs()
 	val currentUser = MutableStateFlow<UserDto?>(user(UUID.randomUUID()))
 	val client = SeerrClient(
-		context = mockk<Context> { every { getSharedPreferences(any(), any()) } returns prefs },
+		context = mockk<Context> {
+			every { getSharedPreferences(any(), any()) } returns prefs
+			every { getString(any()) } returns "message"
+			every { getString(any(), *anyVararg()) } returns "message"
+		},
 		userRepository = mockk<UserRepository> { every { currentUser } returns this@Fixture.currentUser },
 	).apply { serverUrl = server.url("/").toString() }
 
@@ -127,6 +131,22 @@ class SeerrClientTests : FunSpec({
 		f.client.hasSession shouldBe false
 	}
 
+	test("switching between http and https of the same server keeps the sessions") {
+		val f = Fixture()
+		f.enqueue(USER_JSON, 200, "Set-Cookie" to "connect.sid=one; Path=/")
+		f.client.signInJellyfin("a", "b")
+		// As stored after an http -> https redirect from a reverse proxy
+		f.prefs.map["server_url"] = "https://seerr.example.com"
+		f.client.serverUrl = "http://seerr.example.com"
+		f.client.serverUrl shouldBe "http://seerr.example.com"
+		f.client.hasSession shouldBe true
+		f.client.serverUrl = "https://seerr.example.com"
+		f.client.hasSession shouldBe true
+		// A different host is still a different server
+		f.client.serverUrl = "http://other.example.com"
+		f.client.hasSession shouldBe false
+	}
+
 	test("a 401 drops the session and surfaces a helpful error") {
 		val f = Fixture()
 		f.enqueue(USER_JSON, 200, "Set-Cookie" to "connect.sid=one; Path=/")
@@ -136,6 +156,15 @@ class SeerrClientTests : FunSpec({
 		err.code shouldBe 401
 		f.client.hasSession shouldBe false
 		f.client.signedInUser.value.shouldBeNull()
+	}
+
+	test("a rejected sign-in keeps the stored session") {
+		val f = Fixture()
+		f.enqueue(USER_JSON, 200, "Set-Cookie" to "connect.sid=one; Path=/")
+		f.client.signInJellyfin("a", "b")
+		f.enqueue("""{"message":"Unauthorized"}""", 401)
+		shouldThrow<SeerrException> { f.client.signInLocal("m@example.com", "wrong") }
+		f.client.hasSession shouldBe true
 	}
 
 	test("sign-in without a session cookie fails") {

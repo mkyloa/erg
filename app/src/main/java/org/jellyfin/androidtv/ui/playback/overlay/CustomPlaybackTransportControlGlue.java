@@ -279,6 +279,16 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
             primaryActionsAdapter.add(fastForwardAction);
         }
 
+        // Erg: previous/next item (e.g. episode) in the main row instead of the secondary one.
+        // Play/pause stays first, where focus lands when the controls open.
+        if (playerAdapter.hasPreviousItem()) {
+            primaryActionsAdapter.add(skipPreviousAction);
+        }
+
+        if (playerAdapter.hasNextItem()) {
+            primaryActionsAdapter.add(skipNextAction);
+        }
+
         if (playerAdapter.hasSubs()) {
             primaryActionsAdapter.add(closedCaptionsAction);
         }
@@ -303,14 +313,6 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
                 secondaryActionsAdapter.add(recordAction);
                 recordingStateChanged();
             }
-        }
-
-        if (playerAdapter.hasPreviousItem()) {
-            secondaryActionsAdapter.add(skipPreviousAction);
-        }
-
-        if (playerAdapter.hasNextItem()) {
-            secondaryActionsAdapter.add(skipNextAction);
         }
 
         if (playerAdapter.hasChapters()) {

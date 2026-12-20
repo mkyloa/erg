@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.isGone
+import androidx.core.view.isNotEmpty
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.add
@@ -146,6 +147,8 @@ class ServerFragment : Fragment() {
 	override fun onDestroyView() {
 		super.onDestroyView()
 
+		// Erg: a new view (e.g. back from the password screen) needs its first user focused again
+		initialFocusSet = false
 		_binding = null
 	}
 
@@ -269,7 +272,10 @@ class ServerFragment : Fragment() {
 					// Scroll to the focused position
 					holder.itemView.post {
 						val recyclerView = holder.itemView.parent as? RecyclerView
-						recyclerView?.smoothScrollToPosition(holder.bindingAdapterPosition)
+						// The list may have been refreshed since (saved users, then the server's): the
+						// holder is then unbound and scrolling to NO_POSITION throws
+						val position = holder.bindingAdapterPosition
+						if (position != RecyclerView.NO_POSITION) recyclerView?.smoothScrollToPosition(position)
 					}
 				}
 			}
@@ -295,6 +301,9 @@ class ServerFragment : Fragment() {
 					true
 				}
 			}
+
+			// Erg: the menu was built but never shown, so saved users couldn't be signed out or removed
+			if (menu.isNotEmpty()) popup.show()
 		}
 
 		inner class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {

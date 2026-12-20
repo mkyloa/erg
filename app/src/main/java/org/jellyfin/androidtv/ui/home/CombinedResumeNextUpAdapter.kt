@@ -31,7 +31,7 @@ class CombinedResumeNextUpAdapter(
     private val userRepository: UserRepository,
     private val userPreferences: UserPreferences,
     cardPresenter: CardPresenter,
-    rowsAdapter: MutableObjectAdapter<Row>,
+    private val rowsAdapter: MutableObjectAdapter<Row>,
     private val apiClient: ApiClient
 ) : ItemRowAdapter(null, null, 0, userPreferences[UserPreferences.seriesThumbnailsEnabled], cardPresenter, rowsAdapter) {
 
@@ -45,6 +45,8 @@ class CombinedResumeNextUpAdapter(
 
     override fun setRow(row: ListRow) {
         this.row = row
+        // Erg: the base adapter needs the row too, to remove it when there is nothing to show
+        super.setRow(row)
     }
 
     override fun Retrieve() {
@@ -61,8 +63,9 @@ class CombinedResumeNextUpAdapter(
             try {
                 val resumeDeferred = async { loadResumeItems() }
                 val nextUpDeferred = async { loadNextUpItems() }
-                val resumeItems = resumeDeferred.await()
-                val nextUpItems = nextUpDeferred.await()
+                // A failed request keeps what the row shows rather than emptying it
+                val resumeItems = resumeDeferred.await() ?: return@launch
+                val nextUpItems = nextUpDeferred.await() ?: return@launch
                 val combinedItems = combineAndSortItems(resumeItems, nextUpItems)
 
                 withContext(Dispatchers.Main) {
@@ -77,7 +80,7 @@ class CombinedResumeNextUpAdapter(
         }
     }
 
-    private suspend fun loadResumeItems(): List<BaseItemDto> {
+    private suspend fun loadResumeItems(): List<BaseItemDto>? {
         return try {
             val currentUserId = userRepository.currentUser.value?.id ?: return emptyList()
             val response = apiClient.itemsApi.getResumeItems(
@@ -94,11 +97,11 @@ class CombinedResumeNextUpAdapter(
             response.items ?: emptyList()
         } catch (e: Exception) {
             Timber.e(e, "Error loading resume items")
-            emptyList()
+            null
         }
     }
 
-    private suspend fun loadNextUpItems(): List<BaseItemDto> {
+    private suspend fun loadNextUpItems(): List<BaseItemDto>? {
         return try {
             val currentUserId = userRepository.currentUser.value?.id ?: return emptyList()
             val response = apiClient.tvShowsApi.getNextUp(
@@ -113,7 +116,7 @@ class CombinedResumeNextUpAdapter(
             response.items ?: emptyList()
         } catch (e: Exception) {
             Timber.e(e, "Error loading next up items")
-            emptyList()
+            null
         }
     }
 
@@ -144,5 +147,8 @@ class CombinedResumeNextUpAdapter(
         }
 
         replaceAll(baseRowItems)
+        // Erg: like the other home rows, drop the row instead of showing an empty header
+        val shownRow = row
+        if (baseRowItems.isEmpty() && shownRow != null && rowsAdapter.indexOf(shownRow) >= 0) removeRow()
     }
 }

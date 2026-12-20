@@ -1,14 +1,18 @@
 package org.jellyfin.androidtv.update
 
+import android.app.Activity
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.edit
+import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -104,6 +108,8 @@ class ErgUpdater(private val context: Context) {
 		if (!force && !autoCheck) return
 		val now = System.currentTimeMillis()
 		if (!force && now - prefs.getLong(KEY_LAST_CHECK, 0) < CHECK_INTERVAL_MS) return
+		// Erg: don't replace the progress of a running download/install with a check result
+		if (installJob?.isActive == true) return
 
 		_state.value = State.Checking
 		_state.value = try {
@@ -116,6 +122,10 @@ class ErgUpdater(private val context: Context) {
 				!force && prefs.getString(KEY_DISMISSED, null) == release.version -> State.Idle
 				else -> State.Available(release)
 			}
+		} catch (err: CancellationException) {
+			// Leaving the screen mid-check is not a failure
+			_state.value = State.Idle
+			throw err
 		} catch (err: Exception) {
 			Timber.w(err, "Update check failed")
 			State.Error(err.message ?: err.toString())
@@ -157,10 +167,16 @@ class ErgUpdater(private val context: Context) {
 		val asset = release.apk ?: return
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
 			_state.value = State.NeedsPermission(release)
-			context.startActivity(
-				Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
-					.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-			)
+			try {
+				context.startActivity(
+					Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri())
+						.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+				)
+			} catch (err: ActivityNotFoundException) {
+				// Some TV builds have no per-app "install unknown apps" screen
+				Timber.w(err, "No settings screen for installing unknown apps")
+				_state.value = State.Error("Allow Erg to install unknown apps in the system settings, then try again")
+			}
 			return
 		}
 
@@ -177,7 +193,30 @@ class ErgUpdater(private val context: Context) {
 	}
 
 	/** The installer's verdict, from [UpdateInstallReceiver]; without it the state stays "Installing". */
+	// Erg: Android 10+ silently blocks starting the installer's confirmation from the background,
+	// which left the state on "Installing" for good. Hold it and show it when Erg is back in front.
+	@Volatile private var pendingConfirmation: Intent? = null
+
+	internal fun onConfirmationNeeded(context: Context, confirm: Intent) {
+		val foreground = ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+		if (foreground) {
+			runCatching { context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+				.onFailure { Timber.w(it, "Could not show the install confirmation") }
+		} else {
+			pendingConfirmation = confirm
+		}
+	}
+
+	/** Shows an install confirmation that arrived while Erg was in the background. */
+	fun showPendingConfirmation(activity: Activity) {
+		val confirm = pendingConfirmation ?: return
+		pendingConfirmation = null
+		runCatching { activity.startActivity(confirm) }
+			.onFailure { Timber.w(it, "Could not show the install confirmation") }
+	}
+
 	internal fun onInstallResult(status: Int, message: String?) {
+		pendingConfirmation = null
 		val release = (_state.value as? State.Installing)?.release
 		_state.value = when (status) {
 			PackageInstaller.STATUS_SUCCESS -> State.Idle
@@ -248,17 +287,23 @@ class ErgUpdater(private val context: Context) {
 			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
 		}
 		val sessionId = installer.createSession(params)
-		installer.openSession(sessionId).use { session ->
-			session.openWrite("erg.apk", 0, apk.length()).use { out ->
-				apk.inputStream().use { it.copyTo(out) }
-				session.fsync(out)
+		try {
+			installer.openSession(sessionId).use { session ->
+				session.openWrite("erg.apk", 0, apk.length()).use { out ->
+					apk.inputStream().use { it.copyTo(out) }
+					session.fsync(out)
+				}
+				val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+					(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
+				val callback = PendingIntent.getBroadcast(
+					context, sessionId, Intent(context, UpdateInstallReceiver::class.java), flags,
+				)
+				session.commit(callback.intentSender)
 			}
-			val flags = PendingIntent.FLAG_UPDATE_CURRENT or
-				(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
-			val callback = PendingIntent.getBroadcast(
-				context, sessionId, Intent(context, UpdateInstallReceiver::class.java), flags,
-			)
-			session.commit(callback.intentSender)
+		} catch (err: Exception) {
+			// Erg: a session that never commits keeps holding the copied APK's storage
+			runCatching { installer.abandonSession(sessionId) }
+			throw err
 		}
 	}
 
@@ -342,7 +387,7 @@ class UpdateInstallReceiver : BroadcastReceiver(), KoinComponent {
 				val confirm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 					intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
 				} else intent.getParcelableExtra(Intent.EXTRA_INTENT)
-				confirm?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.let(context::startActivity)
+				confirm?.let { updater.onConfirmationNeeded(context, it) }
 			}
 			else -> {
 				val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)

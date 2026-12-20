@@ -119,7 +119,7 @@ class ArchiveHelper(private val context: Context) {
 				rateLimit()
 
 				val encodedQuery = URLEncoder.encode(query, "UTF-8")
-				val searchUrl = "http://archive.org/advancedsearch.php?" +
+				val searchUrl = "https://archive.org/advancedsearch.php?" +
 					"q=$encodedQuery" +
 					"&fl[]=identifier" +
 					"&fl[]=title" +
@@ -235,7 +235,7 @@ class ArchiveHelper(private val context: Context) {
 		try {
 			rateLimit()
 
-			val metadataUrl = "http://archive.org/metadata/$identifier"
+			val metadataUrl = "https://archive.org/metadata/$identifier"
 
 			if (!isValidArchiveUrl(metadataUrl)) {
 				return@withContext null
@@ -262,7 +262,7 @@ class ArchiveHelper(private val context: Context) {
 
 					if (isAudioFile(name, format)) {
 						val sanitizedName = sanitizeFilename(name)
-						val downloadUrl = "http://archive.org/download/$identifier/$sanitizedName"
+						val downloadUrl = "https://archive.org/download/$identifier/$sanitizedName"
 
 						if (isValidArchiveUrl(downloadUrl)) {
 							return@withContext downloadUrl

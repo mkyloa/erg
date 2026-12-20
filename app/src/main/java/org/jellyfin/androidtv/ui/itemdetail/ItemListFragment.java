@@ -96,7 +96,7 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
     private Instant lastUpdated = Instant.now();
 
     private Map<Integer, SortOption> sortOptions;
-    private ItemSortBy currentSortBy = ItemSortBy.SORT_NAME;
+    private ItemSortBy currentSortBy = ItemSortBy.DEFAULT;
     private SortOrder currentSortOrder = SortOrder.ASCENDING;
 
     // Lazy loading fields, hopefully lol
@@ -105,6 +105,11 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
     private static final int INITIAL_BATCH_SIZE = 15;  // Even smaller first batch for immediate display
     private boolean mIsLoadingMore = false;
     private int mTotalItemCount = 0;
+    // Erg: one loader at a time. The list is fetched whole (up to FULL_LIST_LIMIT) and added in
+    // steps; a new load (re-sort) bumps the generation so steps of the old one stop.
+    private static final int FULL_LIST_LIMIT = 700;
+    private int mLoadGeneration = 0;
+    private final Handler mBatchHandler = new Handler(android.os.Looper.getMainLooper());
     private final Map<UUID, Double> imageAspectCache = new HashMap<>();  // Cache for image aspect ratios
     private BaseItemDto lastBackdropItem = null;  // Cache for backdrop item
     private long lastScrollLoadTime = 0;
@@ -364,6 +369,14 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
         ItemListFragmentHelperKt.getPlaylist(this, mBaseItem, currentSortBy, currentSortOrder, itemResponse);
     }
 
+    @Override
+    public void onDestroyView() {
+        // Erg: stop adding rows to a view that is gone
+        mLoadGeneration++;
+        mBatchHandler.removeCallbacksAndMessages(null);
+        super.onDestroyView();
+    }
+
     private void setLoading(boolean loading) {
         if (getActivity() == null || loadingIndicator == null) return;
 
@@ -425,6 +438,8 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
                 mTitle.setTextSize(32);
             }
 
+            mLoadGeneration++;
+            mBatchHandler.removeCallbacksAndMessages(null);
             if (!items.isEmpty()) {
                 mCurrentLoadedCount = 0;
                 mItems = new ArrayList<>(items.size() > 100 ? 100 : items.size()); // Pre-allocate with expected size
@@ -466,7 +481,9 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
             setLoading(true);
         }
 
-        new Handler().postDelayed(() -> {
+        final int generation = mLoadGeneration;
+        mBatchHandler.postDelayed(() -> {
+            if (generation != mLoadGeneration || mItemList == null) return;
             try {
                 if (startIndex >= allItems.size()) {
                     setLoading(false);
@@ -486,7 +503,7 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
                     loadNextBatchBackground(allItems, endIndex);
                 } else {
                     setLoading(false);
-                    new Handler().postDelayed(() -> {
+                    mBatchHandler.postDelayed(() -> {
                         if (activeLoaders == 0 && loadingIndicator != null && loadingIndicator.getVisibility() == View.VISIBLE) {
                             forceStopLoading();
                         }
@@ -522,8 +539,9 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
     private void addButtons(int buttonSize) {
         initializeSortOptions();
 
+        TextUnderButton play = null;
         if (BaseItemExtensionsKt.canPlay(mBaseItem)) {
-            TextUnderButton play = TextUnderButton.create(requireContext(), R.drawable.ic_play, buttonSize, 2,
+            play = TextUnderButton.create(requireContext(), R.drawable.ic_play, buttonSize, 2,
                 getString(mBaseItem.isFolder() ? R.string.lbl_play_all : R.string.lbl_play), new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -538,16 +556,23 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
                 if (hasFocus) mScrollView.smoothScrollTo(0, 0);
             });
             mButtonRow.addView(play);
-
-            mButtonRow.post(() -> addSecondaryButtons(buttonSize, play));
         }
+
+        // Erg: Favorite, Pin, Sort and Open artist apply to lists that can't be played too (e.g. an
+        // empty playlist), which otherwise had no buttons at all and couldn't be unpinned
+        final TextUnderButton playButton = play;
+        mButtonRow.post(() -> {
+            if (!isAdded() || getView() == null) return;
+            addSecondaryButtons(buttonSize, playButton);
+        });
     }
 
     private void addSecondaryButtons(int buttonSize, TextUnderButton play) {
         boolean hidePlayButton = false;
         TextUnderButton queueButton = null;
 
-        if (mBaseItem.getType() == BaseItemKind.MUSIC_ALBUM && mediaManager.getValue().hasAudioQueueItems()) {
+        boolean canPlay = play != null;
+        if (canPlay && mBaseItem.getType() == BaseItemKind.MUSIC_ALBUM && mediaManager.getValue().hasAudioQueueItems()) {
             queueButton = TextUnderButton.create(requireContext(), R.drawable.ic_add, buttonSize, 2,
                 getString(R.string.lbl_add_to_queue), new View.OnClickListener() {
                 @Override
@@ -565,11 +590,11 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
         if (hidePlayButton) {
             play.setVisibility(View.GONE);
             if (queueButton != null) queueButton.requestFocus();
-        } else {
+        } else if (canPlay) {
             play.requestFocus();
         }
 
-        if (mBaseItem.isFolder()) {
+        if (canPlay && mBaseItem.isFolder()) {
             TextUnderButton shuffle = TextUnderButton.create(requireContext(), R.drawable.ic_shuffle, buttonSize, 2,
                 getString(R.string.lbl_shuffle_all), new View.OnClickListener() {
                 @Override
@@ -587,7 +612,7 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
             });
         }
 
-        if (mBaseItem.getType() == BaseItemKind.MUSIC_ALBUM) {
+        if (canPlay && mBaseItem.getType() == BaseItemKind.MUSIC_ALBUM) {
             TextUnderButton mix = TextUnderButton.create(requireContext(), R.drawable.ic_mix, buttonSize, 2,
                 getString(R.string.lbl_instant_mix), new View.OnClickListener() {
                 @Override
@@ -644,6 +669,8 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
                 if (hasFocus) mScrollView.smoothScrollTo(0, 0);
             });
         }
+
+        if (!canPlay && mButtonRow.getChildCount() > 0) mButtonRow.getChildAt(0).requestFocus();
     }
 
     private void updateBackdrop() {
@@ -677,11 +704,13 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
 
         sortOptions = new HashMap<>();
         // Main sort options
-        sortOptions.put(0, new SortOption(getString(R.string.lbl_name), ItemSortBy.SORT_NAME, SortOrder.ASCENDING));
-        sortOptions.put(1, new SortOption(getString(R.string.lbl_date_added), ItemSortBy.DATE_CREATED, SortOrder.DESCENDING));
-        sortOptions.put(2, new SortOption(getString(R.string.lbl_premier_date), ItemSortBy.PREMIERE_DATE, SortOrder.DESCENDING));
-        sortOptions.put(3, new SortOption(getString(R.string.lbl_critic_rating), ItemSortBy.CRITIC_RATING, SortOrder.DESCENDING));
-        sortOptions.put(4, new SortOption("Airtime", ItemSortBy.AIRED_EPISODE_ORDER, SortOrder.DESCENDING));
+        // Erg: the list's own order (track order for an album, the user's order for a playlist)
+        sortOptions.put(0, new SortOption(getString(R.string.erg_sort_default_order), ItemSortBy.DEFAULT, SortOrder.ASCENDING));
+        sortOptions.put(1, new SortOption(getString(R.string.lbl_name), ItemSortBy.SORT_NAME, SortOrder.ASCENDING));
+        sortOptions.put(2, new SortOption(getString(R.string.lbl_date_added), ItemSortBy.DATE_CREATED, SortOrder.DESCENDING));
+        sortOptions.put(3, new SortOption(getString(R.string.lbl_premier_date), ItemSortBy.PREMIERE_DATE, SortOrder.DESCENDING));
+        sortOptions.put(4, new SortOption(getString(R.string.lbl_critic_rating), ItemSortBy.CRITIC_RATING, SortOrder.DESCENDING));
+        sortOptions.put(5, new SortOption("Airtime", ItemSortBy.AIRED_EPISODE_ORDER, SortOrder.DESCENDING));
 
         // Add Sort Order category
         sortOptions.put(100, new SortOption("Sort Order", null, null));
@@ -781,7 +810,7 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
 
     private void loadSortPreferences() {
         SharedPreferences prefs = requireContext().getSharedPreferences("ItemListFragment_Prefs", android.content.Context.MODE_PRIVATE);
-        String sortByStr = prefs.getString("sortBy", ItemSortBy.SORT_NAME.name());
+        String sortByStr = prefs.getString("sortBy", ItemSortBy.DEFAULT.name());
         String sortOrderStr = prefs.getString("sortOrder", SortOrder.ASCENDING.name());
 
         try {
@@ -789,7 +818,7 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
             currentSortOrder = SortOrder.valueOf(sortOrderStr);
         } catch (IllegalArgumentException e) {
             // If saved value is invalid, use defaults
-            currentSortBy = ItemSortBy.SORT_NAME;
+            currentSortBy = ItemSortBy.DEFAULT;
             currentSortOrder = SortOrder.ASCENDING;
         }
     }
@@ -810,13 +839,14 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
             mCurrentLoadedCount,
             BATCH_SIZE,
             (items) -> {
-                if (!items.isEmpty()) {
+                if (!items.isEmpty() && mItemList != null) {
                     int startIndex = mCurrentLoadedCount;
                     for (BaseItemDto item : items) {
                         mItemList.addItem(item, startIndex++);
                         mItems.add(item);
                     }
                     mCurrentLoadedCount += items.size();
+                    mTotalItemCount = mCurrentLoadedCount;
                 }
                 mIsLoadingMore = false;
                 setLoading(false);
@@ -826,6 +856,11 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
     }
 
     public void onScrolledToBottom() {
+        // Erg: the whole list (up to FULL_LIST_LIMIT) is already fetched and still being added in
+        // steps; fetching pages from the server here added the same items a second time (and, for a
+        // sorted playlist, in another order), so Play from here played the wrong track. Only page
+        // from the server past what the full fetch could hold.
+        if (mCurrentLoadedCount < mTotalItemCount || mTotalItemCount < FULL_LIST_LIMIT) return;
         long now = System.currentTimeMillis();
         if (now - lastScrollLoadTime < SCROLL_LOAD_DEBOUNCE) {
             return; // Debounce rapid scroll events

@@ -20,6 +20,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jellyfin.androidtv.R
@@ -75,8 +76,9 @@ fun SettingsSeerrScreen() {
 			return false
 		}
 		urlError = null
-		url = normalized
 		seerr.serverUrl = normalized
+		// Show what was stored: the client keeps an https address it already upgraded to
+		url = seerr.serverUrl ?: normalized
 		return true
 	}
 
@@ -109,6 +111,9 @@ fun SettingsSeerrScreen() {
 				}
 			}
 			quickConnect = QuickConnectState.Failed(expiredMessage)
+		} catch (err: CancellationException) {
+			// A new attempt or leaving the screen; not a failure to show over the new attempt
+			throw err
 		} catch (err: Exception) {
 			Timber.w(err, "Seerr Quick Connect failed")
 			quickConnect = QuickConnectState.Failed(err.message ?: err.toString())
@@ -258,6 +263,8 @@ fun SettingsSeerrScreen() {
 									error = err.message ?: err.toString()
 								} finally {
 									busy = false
+									// Signing in may have moved the address to https after a redirect
+									url = seerr.serverUrl ?: url
 								}
 							}
 						},

@@ -7,6 +7,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonArray
 import org.jellyfin.androidtv.auth.repository.UserRepository
 import org.jellyfin.androidtv.constant.ChangeTriggerType
 import org.jellyfin.androidtv.data.repository.ItemRepository
@@ -40,41 +45,57 @@ data class PinnedRow(
 object PinnedRows {
 	private val json = Json { ignoreUnknownKeys = true }
 
-	fun load(prefs: UserSettingPreferences): List<PinnedRow> {
+	/**
+	 * Erg: the stored entries, or null when the value isn't a readable list. Pins sync through the
+	 * server, so an entry this version can't read (a newer pin type from another device, or one bad
+	 * entry) is kept as is when saving, and an unreadable value is never overwritten; previously
+	 * any decode failure read as "no pins" and the next change saved that, wiping them everywhere.
+	 */
+	private fun entries(prefs: UserSettingPreferences): List<JsonElement>? {
 		val raw = prefs[prefs.pinnedRows]
 		if (raw.isBlank()) return emptyList()
-		return runCatching { json.decodeFromString<List<PinnedRow>>(raw) }
+		return runCatching { json.parseToJsonElement(raw).jsonArray.toList() }
 			.onFailure { Timber.w(it, "Ignoring unreadable pinned rows") }
-			.getOrDefault(emptyList())
+			.getOrNull()
 	}
 
-	fun save(prefs: UserSettingPreferences, rows: List<PinnedRow>) {
-		prefs[prefs.pinnedRows] = json.encodeToString(rows)
+	private fun decode(entry: JsonElement): PinnedRow? =
+		runCatching { json.decodeFromJsonElement<PinnedRow>(entry) }.getOrNull()
+
+	fun load(prefs: UserSettingPreferences): List<PinnedRow> =
+		entries(prefs).orEmpty().mapNotNull(::decode)
+
+	/** Saves [rows] plus the entries this version couldn't read. Does nothing if the stored value is unreadable. */
+	private fun update(prefs: UserSettingPreferences, change: (MutableList<PinnedRow>) -> Boolean) {
+		val entries = entries(prefs) ?: return
+		val unreadable = entries.filter { decode(it) == null }
+		val rows = entries.mapNotNull(::decode).toMutableList()
+		if (!change(rows)) return
+		val all = rows.map { json.encodeToJsonElement(it) } + unreadable
+		prefs[prefs.pinnedRows] = json.encodeToString(JsonArray(all))
 		// User settings live on the server; without a commit the change is gone after a restart
 		ProcessLifecycleOwner.get().lifecycleScope.launch(Dispatchers.IO) {
 			if (!prefs.commit()) Timber.w("Pinned rows weren't saved to the server")
 		}
 	}
 
-	fun add(prefs: UserSettingPreferences, row: PinnedRow) {
-		val rows = load(prefs)
-		if (rows.any { it.type == row.type && it.id == row.id }) return
-		save(prefs, rows + row)
+	fun add(prefs: UserSettingPreferences, row: PinnedRow) = update(prefs) { rows ->
+		if (rows.any { it.type == row.type && it.id == row.id }) return@update false
+		rows += row
+		true
 	}
 
-	fun remove(prefs: UserSettingPreferences, index: Int) {
-		val rows = load(prefs).toMutableList()
-		if (index !in rows.indices) return
+	fun remove(prefs: UserSettingPreferences, index: Int) = update(prefs) { rows ->
+		if (index !in rows.indices) return@update false
 		rows.removeAt(index)
-		save(prefs, rows)
+		true
 	}
 
-	fun move(prefs: UserSettingPreferences, index: Int, by: Int) {
-		val rows = load(prefs).toMutableList()
+	fun move(prefs: UserSettingPreferences, index: Int, by: Int) = update(prefs) { rows ->
 		val target = index + by
-		if (index !in rows.indices || target !in rows.indices) return
+		if (index !in rows.indices || target !in rows.indices) return@update false
 		rows.add(target, rows.removeAt(index))
-		save(prefs, rows)
+		true
 	}
 
 	/** The query behind a pinned row. */

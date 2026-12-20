@@ -37,10 +37,11 @@ class SearchFragment : Fragment() {
 		if (result.resultCode == Activity.RESULT_OK) {
 			val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
 			if (!matches.isNullOrEmpty()) {
-				voiceSearchResult = matches[0]
-				viewModel.searchImmediately(matches[0])
+				// Erg: goes through the screen so the search box shows it and the results appear;
+				// searching in the view model alone left the screen on its empty-query view
+				pendingQuery.value = matches[0]
 			}
-		} else {
+		} else if (result.resultCode != Activity.RESULT_CANCELED) {
 			Toast.makeText(requireContext(), R.string.erg_voice_not_recognized, Toast.LENGTH_SHORT).show()
 		}
 	}
@@ -57,7 +58,13 @@ class SearchFragment : Fragment() {
 		}
 	}
 
-	private var voiceSearchResult: String? = null
+	// A query from outside the search box (voice, or a system search intent), applied once
+	private val pendingQuery = androidx.compose.runtime.mutableStateOf<String?>(null)
+
+	override fun onCreate(savedInstanceState: Bundle?) {
+		super.onCreate(savedInstanceState)
+		if (savedInstanceState == null) pendingQuery.value = arguments?.getString(EXTRA_QUERY)?.takeIf { it.isNotBlank() }
+	}
 
 	override fun onCreateView(
 		inflater: LayoutInflater,
@@ -76,7 +83,9 @@ class SearchFragment : Fragment() {
 					},
 					onVoiceSearch = {
 						launchVoiceSearch()
-					}
+					},
+					externalQuery = pendingQuery.value,
+					onExternalQueryApplied = { pendingQuery.value = null },
 				)
 			}
 		}
@@ -85,8 +94,14 @@ class SearchFragment : Fragment() {
 	override fun onResume() {
 		super.onResume()
 		org.jellyfin.androidtv.ui.itemdetail.ThemeSongs.setAnyFragmentActive(true)
-
 	}
+
+	override fun onPause() {
+		super.onPause()
+		// Erg: without this, one visit to search blocked theme songs until the app restarted
+		org.jellyfin.androidtv.ui.itemdetail.ThemeSongs.setAnyFragmentActive(false)
+	}
+
 	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
 		super.onViewCreated(view, savedInstanceState)
 

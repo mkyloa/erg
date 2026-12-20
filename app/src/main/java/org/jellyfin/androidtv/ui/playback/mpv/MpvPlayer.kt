@@ -52,7 +52,19 @@ class MpvPlayer(
 		/** Demuxer cache size in MiB. */
 		val cacheMegabytes: Int = 96,
 		val subtitleScale: Double = 1.0,
+		/** Erg: the subtitle style settings, as for ExoPlayer. Colors are ARGB. */
+		val subtitleStyle: SubtitleStyle? = null,
 		val debugLogging: Boolean = false,
+	)
+
+	/** Text subtitle style; ASS subtitles keep their own styling. */
+	data class SubtitleStyle(
+		val textColor: Long,
+		val outlineColor: Long,
+		val backgroundColor: Long,
+		val bold: Boolean,
+		/** Distance from the bottom as a fraction of the height (ExoPlayer's bottom padding). */
+		val bottomOffset: Float,
 	)
 
 	/** A subtitle file the server delivers separately from the video. */
@@ -68,7 +80,18 @@ class MpvPlayer(
 	private var surfaceReady = false
 	private var pendingLoad: (() -> Unit)? = null
 	private var fileLoaded = false
-	private var released = false
+	@Volatile private var released = false
+
+	// Erg: external subtitles are added off the main thread (see onFileLoaded). The lock keeps
+	// release() from destroying mpv while a sub-add is running; loadGeneration (main thread only)
+	// drops the result of a load that was replaced in the meantime.
+	private val subtitleLoader = java.util.concurrent.Executors.newSingleThreadExecutor()
+	private val nativeLock = java.util.concurrent.locks.ReentrantLock()
+	@Volatile private var loadGeneration = 0
+	// While external subtitles load the file is held paused; this records whether play() or pause()
+	// was asked for meanwhile (null: nothing asked, so it plays once they're in)
+	private var subtitlesLoading = false
+	private var pauseRequested: Boolean? = null
 
 	private var paused = true
 	private var pausedForCache = false
@@ -79,6 +102,8 @@ class MpvPlayer(
 	private var lastPlayingState = false
 
 	private var externalSubtitles: List<ExternalSubtitle> = emptyList()
+	// Jellyfin indexes of every external stream, delivered to mpv or not (see MpvStreamIndex)
+	private var externalStreamIndexes: List<Int> = emptyList()
 	private var initialAudioIndex: Int? = null
 	private var initialSubtitleIndex: Int? = null
 	private val positionCallbacks = mutableListOf<PositionCallback>()
@@ -138,6 +163,22 @@ class MpvPlayer(
 
 		// Subtitles: keep embedded ASS styling, scale plain text subtitles
 		setOptionString("sub-scale", String.format(Locale.US, "%.2f", options.subtitleScale))
+		options.subtitleStyle?.let { style ->
+			fun color(argb: Long) = String.format(Locale.US, "#%08X", argb and 0xFFFFFFFFL)
+			fun alpha(argb: Long) = (argb ushr 24) and 0xFF
+			setOptionString("sub-color", color(style.textColor))
+			setOptionString("sub-border-color", color(style.outlineColor))
+			if (alpha(style.outlineColor) == 0L) setOptionString("sub-border-size", "0")
+			if (alpha(style.backgroundColor) > 0L) {
+				// A box behind the text; older libmpv without this style draws it as a shadow
+				setOptionString("sub-border-style", "background-box")
+				setOptionString("sub-back-color", color(style.backgroundColor))
+			}
+			setOptionString("sub-bold", if (style.bold) "yes" else "no")
+			// mpv positions subtitles from the top (100 = bottom edge)
+			val position = (100 - style.bottomOffset * 100).toInt().coerceIn(0, 100)
+			setOptionString("sub-pos", position.toString())
+		}
 		setOptionString("sub-auto", "no")
 		setOptionString("slang", "")
 		setOptionString("sid", "no")
@@ -197,10 +238,27 @@ class MpvPlayer(
 	 * Starts playing [url] at [startMs]. [audioIndex] and [subtitleIndex] are Jellyfin media
 	 * stream indexes to select once the file is open (-1 disables subtitles, null keeps mpv's choice).
 	 */
-	fun load(url: String, startMs: Long, subtitles: List<ExternalSubtitle>, audioIndex: Int?, subtitleIndex: Int?) {
+	fun load(
+		url: String,
+		startMs: Long,
+		subtitles: List<ExternalSubtitle>,
+		audioIndex: Int?,
+		subtitleIndex: Int?,
+		externalIndexes: List<Int> = subtitles.map { it.jellyfinIndex },
+	) {
+		// Erg: a new file starts clean. The controller only clears skip callbacks when it stops a
+		// playing file, so after an episode ended on its own the old intro/credits callbacks stayed
+		// and fired in the next episode. The old duration also showed until the new one arrived.
+		positionCallbacks.clear()
 		val load = {
+			loadGeneration++
+			subtitlesLoading = false
+			pauseRequested = null
 			fileLoaded = false
+			durationMs = 0L
+			cacheEndMs = 0L
 			externalSubtitles = subtitles
+			externalStreamIndexes = externalIndexes
 			initialAudioIndex = audioIndex
 			initialSubtitleIndex = subtitleIndex
 			positionMs = startMs
@@ -219,14 +277,45 @@ class MpvPlayer(
 		fileLoaded = true
 		mpv.setPropertyString("start", "none")
 
-		// Add external subtitles without selecting them ("auto" would pick one)
-		for (subtitle in externalSubtitles) {
-			val args = mutableListOf("sub-add", subtitle.url, "auto")
-			args += subtitle.title ?: subtitle.language ?: "External"
-			subtitle.language?.let { args += it }
-			mpv.command(args.toTypedArray())
+		val subtitles = externalSubtitles
+		if (subtitles.isEmpty()) {
+			finishFileLoaded()
+			return
 		}
 
+		// Erg: sub-add blocks until mpv has fetched the file (up to the 30 s network timeout each),
+		// which froze the UI when run here. Add them on a background thread, holding the file paused
+		// so track selection (and the controller's onPrepared) only run once they're all there.
+		val generation = loadGeneration
+		subtitlesLoading = true
+		pauseRequested = null
+		mpv.setPropertyBoolean("pause", true)
+		subtitleLoader.execute {
+			for (subtitle in subtitles) {
+				// Add without selecting ("auto" would pick one)
+				val args = mutableListOf("sub-add", subtitle.url, "auto")
+				args += subtitle.title ?: subtitle.language ?: "External"
+				subtitle.language?.let { args += it }
+				nativeLock.lock()
+				try {
+					// Stop once released, or once another file replaced this one
+					if (released || generation != loadGeneration) return@execute
+					runCatching { mpv.command(args.toTypedArray()) }
+						.onFailure { Timber.w(it, "Could not add external subtitle %s", subtitle.url) }
+				} finally {
+					nativeLock.unlock()
+				}
+			}
+			post {
+				if (generation != loadGeneration) return@post
+				subtitlesLoading = false
+				if (pauseRequested != true) mpv.setPropertyBoolean("pause", false)
+				finishFileLoaded()
+			}
+		}
+	}
+
+	private fun finishFileLoaded() {
 		initialAudioIndex?.let { selectAudio(it) }
 		when (val sub = initialSubtitleIndex) {
 			null -> Unit
@@ -247,8 +336,16 @@ class MpvPlayer(
 	val playbackSpeed get() = speed
 	val isLoaded get() = fileLoaded
 
-	fun play() = mpv.setPropertyBoolean("pause", false)
-	fun pause() = mpv.setPropertyBoolean("pause", true)
+	fun play() {
+		// Held paused until the external subtitles are in; play then
+		if (subtitlesLoading) pauseRequested = false
+		else mpv.setPropertyBoolean("pause", false)
+	}
+
+	fun pause() {
+		if (subtitlesLoading) pauseRequested = true
+		mpv.setPropertyBoolean("pause", true)
+	}
 
 	fun stop() {
 		fileLoaded = false
@@ -284,7 +381,8 @@ class MpvPlayer(
 
 	/** Runs [callback] whenever normal playback passes [positionMs]. */
 	fun addPositionCallback(positionMs: Long, callback: Runnable) {
-		positionCallbacks += PositionCallback(positionMs, callback)
+		// Callbacks fire when playback moves past their position, so one at 0 would never fire
+		positionCallbacks += PositionCallback(maxOf(positionMs, 1L), callback)
 	}
 
 	fun clearPositionCallbacks() = positionCallbacks.clear()
@@ -338,12 +436,17 @@ class MpvPlayer(
 		}
 	}
 
-	/** Embedded streams keep the container's stream index, which is Jellyfin's media stream index. */
+	/**
+	 * Embedded streams are matched on the container's stream index, which is Jellyfin's index minus
+	 * the external streams numbered before it.
+	 */
 	private fun trackFor(type: String, jellyfinIndex: Int): Track? {
 		val all = tracks().filter { it.type == type }
 		val external = externalSubtitles.firstOrNull { it.jellyfinIndex == jellyfinIndex }
-		return if (external != null) all.firstOrNull { it.external && it.externalFile == external.url }
-		else all.firstOrNull { !it.external && it.ffIndex == jellyfinIndex }
+		if (external != null) return all.firstOrNull { it.external && it.externalFile == external.url }
+		if (jellyfinIndex in externalStreamIndexes) return null
+		val containerIndex = MpvStreamIndex.toContainer(jellyfinIndex, externalStreamIndexes)
+		return all.firstOrNull { !it.external && it.ffIndex == containerIndex }
 	}
 
 	fun selectAudio(jellyfinIndex: Int): Boolean {
@@ -367,7 +470,7 @@ class MpvPlayer(
 	fun selectedIndex(type: String): Int {
 		val track = tracks().firstOrNull { it.type == type && it.selected } ?: return -1
 		if (track.external) return externalSubtitles.firstOrNull { it.url == track.externalFile }?.jellyfinIndex ?: -1
-		return track.ffIndex ?: -1
+		return track.ffIndex?.let { MpvStreamIndex.toJellyfin(it, externalStreamIndexes) } ?: -1
 	}
 
 	// --- Events (native thread) -----------------------------------------------------------
@@ -453,10 +556,35 @@ class MpvPlayer(
 		positionCallbacks.clear()
 		mainHandler.removeCallbacksAndMessages(null)
 		surfaceView.holder.removeCallback(this)
-		runCatching {
-			mpv.removeObserver(this)
-			mpv.destroy()
-		}.onFailure { Timber.w(it, "mpv release failed") }
+		runCatching { mpv.removeObserver(this) }.onFailure { Timber.w(it, "mpv release failed") }
+		val destroy = {
+			runCatching { mpv.destroy() }.onFailure { Timber.w(it, "mpv release failed") }
+			Unit
+		}
+		if (nativeLock.tryLock()) {
+			// Usual case: no subtitle being added, so destroy right away as before
+			try {
+				destroy()
+			} finally {
+				nativeLock.unlock()
+			}
+		} else {
+			// A sub-add is still fetching: don't wait for it here. Let go of the surface now (it's
+			// about to be removed) and destroy mpv once the sub-add returns; no more get started.
+			runCatching {
+				mpv.setPropertyString("vo", "null")
+				mpv.detachSurface()
+			}.onFailure { Timber.w(it, "mpv surface detach failed") }
+			subtitleLoader.execute {
+				nativeLock.lock()
+				try {
+					destroy()
+				} finally {
+					nativeLock.unlock()
+				}
+			}
+		}
+		subtitleLoader.shutdown()
 		(surfaceView.parent as? ViewGroup)?.removeView(surfaceView)
 	}
 }
