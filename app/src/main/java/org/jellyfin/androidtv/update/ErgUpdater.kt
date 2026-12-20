@@ -261,17 +261,23 @@ class ErgUpdater(private val context: Context) {
 			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
 		}
 		val sessionId = installer.createSession(params)
-		installer.openSession(sessionId).use { session ->
-			session.openWrite("erg.apk", 0, apk.length()).use { out ->
-				apk.inputStream().use { it.copyTo(out) }
-				session.fsync(out)
+		try {
+			installer.openSession(sessionId).use { session ->
+				session.openWrite("erg.apk", 0, apk.length()).use { out ->
+					apk.inputStream().use { it.copyTo(out) }
+					session.fsync(out)
+				}
+				val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+					(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
+				val callback = PendingIntent.getBroadcast(
+					context, sessionId, Intent(context, UpdateInstallReceiver::class.java), flags,
+				)
+				session.commit(callback.intentSender)
 			}
-			val flags = PendingIntent.FLAG_UPDATE_CURRENT or
-				(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
-			val callback = PendingIntent.getBroadcast(
-				context, sessionId, Intent(context, UpdateInstallReceiver::class.java), flags,
-			)
-			session.commit(callback.intentSender)
+		} catch (err: Exception) {
+			// Erg: a session that never commits keeps holding the copied APK's storage
+			runCatching { installer.abandonSession(sessionId) }
+			throw err
 		}
 	}
 
