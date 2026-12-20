@@ -237,7 +237,8 @@ class SeerrDiscoverViewModel(
 
 				_state.value = if (sections.none { it is SeerrRow }) {
 					// Every row failed: surface why (usually the server is unreachable)
-					val reason = runCatching { seerr.trending() }.exceptionOrNull()?.message ?: "no content"
+					val reason = runCatching { seerr.trending() }.exceptionOrNull()?.message
+						?: seerr.string(org.jellyfin.androidtv.R.string.seerr_error_no_content)
 					if (!seerr.hasSession) SeerrDiscoverState.NeedsSetup else SeerrDiscoverState.Error(reason)
 				} else SeerrDiscoverState.Content(sections)
 			} catch (err: CancellationException) {
@@ -456,7 +457,7 @@ class SeerrDiscoverViewModel(
 	// --- Requests -----------------------------------------------------------------------------
 
 	fun openRequests() = push { id ->
-		val user = seerr.signedInUser.value ?: seerr.refreshUser() ?: error("Not signed in to Seerr")
+		val user = seerr.signedInUser.value ?: seerr.refreshUser() ?: error(seerr.string(org.jellyfin.androidtv.R.string.seerr_error_not_signed_in))
 		val canManage = user.canManageRequests
 		// Managers land on what's waiting for them
 		updateEntry(id) { SeerrDetailState.Requests(if (canManage) SeerrRequestsTab.PENDING else SeerrRequestsTab.MINE, canManage) }

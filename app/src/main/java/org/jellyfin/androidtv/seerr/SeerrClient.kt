@@ -24,6 +24,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.auth.repository.UserRepository
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -39,7 +40,7 @@ class SeerrException(message: String, val code: Int = 0) : IOException(message)
  * so requests are attributed to whoever is signed in to the app.
  */
 class SeerrClient(
-	context: Context,
+	private val context: Context,
 	private val userRepository: UserRepository,
 ) {
 	private val prefs = context.getSharedPreferences("seerr", Context.MODE_PRIVATE)
@@ -166,7 +167,7 @@ class SeerrClient(
 			val cookie = response.headers("Set-Cookie")
 				.firstOrNull { it.startsWith("$COOKIE_NAME=") }
 				?.substringBefore(';')
-				?: throw SeerrException("Seerr did not return a session")
+				?: throw SeerrException(context.getString(R.string.seerr_error_no_session))
 			sessionCookie = cookie
 			json.decodeFromString<SeerrUser>(text).also { _signedInUser.value = it }
 		}
@@ -279,7 +280,7 @@ class SeerrClient(
 
 	private suspend inline fun <reified T> execute(builder: Request.Builder, authenticated: Boolean): T {
 		if (authenticated) {
-			val cookie = sessionCookie ?: throw SeerrException("Not signed in to Seerr", 401)
+			val cookie = sessionCookie ?: throw SeerrException(context.getString(R.string.seerr_error_not_signed_in), 401)
 			builder.header("Cookie", cookie)
 		}
 		builder.header("Accept", "application/json")
@@ -290,7 +291,7 @@ class SeerrClient(
 	}
 
 	private suspend fun executeRaw(builder: Request.Builder) {
-		val cookie = sessionCookie ?: throw SeerrException("Not signed in to Seerr", 401)
+		val cookie = sessionCookie ?: throw SeerrException(context.getString(R.string.seerr_error_not_signed_in), 401)
 		builder.header("Cookie", cookie).header("Accept", "application/json")
 		call(builder.build()).use { it.checkSuccess() }
 	}
@@ -352,18 +353,21 @@ class SeerrClient(
 			val message = runCatching { json.decodeFromString<SeerrError>(text) }.getOrNull()
 				?.let { it.message ?: it.error }
 				?: when (code) {
-					401 -> "Your Seerr session expired. Sign in again in Settings."
-					403 -> "Your Seerr account isn't allowed to do that."
-					404 -> "Not found on Seerr."
-					else -> "Seerr returned HTTP $code"
+					401 -> context.getString(R.string.seerr_error_expired)
+					403 -> context.getString(R.string.seerr_error_forbidden)
+					404 -> context.getString(R.string.seerr_error_not_found)
+					else -> context.getString(R.string.seerr_error_http, code)
 				}
 			throw SeerrException(message, code)
 		}
 		return text
 	}
 
+	/** Erg: a translated message, for callers without a context (view models). */
+	fun string(@androidx.annotation.StringRes id: Int): String = context.getString(id)
+
 	private fun url(path: String): HttpUrl {
-		val base = serverUrl?.toHttpUrlOrNull() ?: throw SeerrException("Seerr server is not set up")
+		val base = serverUrl?.toHttpUrlOrNull() ?: throw SeerrException(context.getString(R.string.seerr_error_not_set_up))
 		return base.newBuilder().addPathSegments("api/v1/$path").build()
 	}
 

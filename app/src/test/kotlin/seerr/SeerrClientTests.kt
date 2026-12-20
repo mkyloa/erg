@@ -56,7 +56,11 @@ private class Fixture {
 	val prefs = MemoryPrefs()
 	val currentUser = MutableStateFlow<UserDto?>(user(UUID.randomUUID()))
 	val client = SeerrClient(
-		context = mockk<Context> { every { getSharedPreferences(any(), any()) } returns prefs },
+		context = mockk<Context> {
+			every { getSharedPreferences(any(), any()) } returns prefs
+			every { getString(any()) } returns "message"
+			every { getString(any(), *anyVararg()) } returns "message"
+		},
 		userRepository = mockk<UserRepository> { every { currentUser } returns this@Fixture.currentUser },
 	).apply { serverUrl = server.url("/").toString() }
 
