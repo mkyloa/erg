@@ -87,7 +87,11 @@ class MpvPlayer(
 	// drops the result of a load that was replaced in the meantime.
 	private val subtitleLoader = java.util.concurrent.Executors.newSingleThreadExecutor()
 	private val nativeLock = java.util.concurrent.locks.ReentrantLock()
-	private var loadGeneration = 0
+	@Volatile private var loadGeneration = 0
+	// While external subtitles load the file is held paused; this records whether play() or pause()
+	// was asked for meanwhile (null: nothing asked, so it plays once they're in)
+	private var subtitlesLoading = false
+	private var pauseRequested: Boolean? = null
 
 	private var paused = true
 	private var pausedForCache = false
@@ -248,6 +252,8 @@ class MpvPlayer(
 		positionCallbacks.clear()
 		val load = {
 			loadGeneration++
+			subtitlesLoading = false
+			pauseRequested = null
 			fileLoaded = false
 			durationMs = 0L
 			cacheEndMs = 0L
@@ -281,6 +287,8 @@ class MpvPlayer(
 		// which froze the UI when run here. Add them on a background thread, holding the file paused
 		// so track selection (and the controller's onPrepared) only run once they're all there.
 		val generation = loadGeneration
+		subtitlesLoading = true
+		pauseRequested = null
 		mpv.setPropertyBoolean("pause", true)
 		subtitleLoader.execute {
 			for (subtitle in subtitles) {
@@ -290,7 +298,8 @@ class MpvPlayer(
 				subtitle.language?.let { args += it }
 				nativeLock.lock()
 				try {
-					if (released) return@execute
+					// Stop once released, or once another file replaced this one
+					if (released || generation != loadGeneration) return@execute
 					runCatching { mpv.command(args.toTypedArray()) }
 						.onFailure { Timber.w(it, "Could not add external subtitle %s", subtitle.url) }
 				} finally {
@@ -299,7 +308,8 @@ class MpvPlayer(
 			}
 			post {
 				if (generation != loadGeneration) return@post
-				mpv.setPropertyBoolean("pause", false)
+				subtitlesLoading = false
+				if (pauseRequested != true) mpv.setPropertyBoolean("pause", false)
 				finishFileLoaded()
 			}
 		}
@@ -326,8 +336,16 @@ class MpvPlayer(
 	val playbackSpeed get() = speed
 	val isLoaded get() = fileLoaded
 
-	fun play() = mpv.setPropertyBoolean("pause", false)
-	fun pause() = mpv.setPropertyBoolean("pause", true)
+	fun play() {
+		// Held paused until the external subtitles are in; play then
+		if (subtitlesLoading) pauseRequested = false
+		else mpv.setPropertyBoolean("pause", false)
+	}
+
+	fun pause() {
+		if (subtitlesLoading) pauseRequested = true
+		mpv.setPropertyBoolean("pause", true)
+	}
 
 	fun stop() {
 		fileLoaded = false
