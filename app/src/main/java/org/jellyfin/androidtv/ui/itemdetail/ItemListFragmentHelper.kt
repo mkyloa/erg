@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import org.jellyfin.androidtv.data.repository.ItemMutationRepository
 import org.jellyfin.androidtv.data.repository.ItemRepository
 import org.jellyfin.sdk.api.client.ApiClient
+import org.jellyfin.sdk.api.client.exception.ApiClientException
 import org.jellyfin.sdk.api.client.extensions.itemsApi
 import org.jellyfin.sdk.api.client.extensions.playlistsApi
 import org.jellyfin.sdk.api.client.extensions.userLibraryApi
@@ -89,7 +90,7 @@ fun ItemListFragment.getPlaylist(
 							val result = api.itemsApi.getItems(
 								parentId = item.id,
 								recursive = true,
-								sortBy = setOf(sortBy),
+								sortBy = serverSortBy(sortBy),
 								sortOrder = setOf(sortOrder),
 								limit = 700,
 								fields = ItemRepository.itemFields,
@@ -105,8 +106,9 @@ fun ItemListFragment.getPlaylist(
 				}
 			}
 
-			// Sort the results if we have any
-			val sortedResult = if (result.isNotEmpty()) {
+			// Erg: only a playlist is sorted here, and not in its own order. Other lists come sorted
+			// from the server: re-sorting an album by display title lost its disc and track order.
+			val sortedResult = if (item.type == BaseItemKind.PLAYLIST && sortBy != ItemSortBy.DEFAULT && result.isNotEmpty()) {
 				sortPlaylistItems(result, sortBy, sortOrder)
 			} else {
 				result
@@ -162,15 +164,21 @@ fun ItemListFragment.getPlaylistBatch(
 					}
 				}
 
-				else -> api.itemsApi.getItems(
-					parentId = item.id,
-					recursive = true,
-					sortBy = setOf(sortBy),
-					sortOrder = setOf(sortOrder),
-					startIndex = startIndex,
-					limit = limit,
-					fields = ItemRepository.itemFields,
-				).content.items ?: emptyList()
+				// Erg: a failed request (network, server) here was uncaught and crashed the app
+				else -> try {
+					api.itemsApi.getItems(
+						parentId = item.id,
+						recursive = true,
+						sortBy = serverSortBy(sortBy),
+						sortOrder = setOf(sortOrder),
+						startIndex = startIndex,
+						limit = limit,
+						fields = ItemRepository.itemFields,
+					).content.items ?: emptyList()
+				} catch (e: ApiClientException) {
+					Timber.w(e, "Error loading more items")
+					emptyList()
+				}
 			}
 		}
 
@@ -188,6 +196,12 @@ fun ItemListFragment.toggleFavorite(item: BaseItemDto, callback: (item: BaseItem
 		)
 		callback(item.copy(userData = userData))
 	}
+}
+
+/** The server sort for a list's [sortBy]; the default order is disc then track (then name). */
+private fun serverSortBy(sortBy: ItemSortBy): Set<ItemSortBy> = when (sortBy) {
+	ItemSortBy.DEFAULT -> linkedSetOf(ItemSortBy.PARENT_INDEX_NUMBER, ItemSortBy.INDEX_NUMBER, ItemSortBy.SORT_NAME)
+	else -> setOf(sortBy)
 }
 
 private fun sortPlaylistItems(
