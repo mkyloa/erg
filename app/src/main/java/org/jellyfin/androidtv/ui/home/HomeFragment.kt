@@ -60,6 +60,8 @@ import org.jellyfin.androidtv.ui.startup.StartupActivity
 import org.jellyfin.androidtv.util.ImageHelper
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.liveTvApi
+import org.jellyfin.sdk.api.client.extensions.tvShowsApi
+import org.jellyfin.sdk.api.client.extensions.userLibraryApi
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
@@ -74,6 +76,37 @@ class HomeFragment : Fragment() {
 
     private fun koinSeerrConfigured(): Boolean =
         org.koin.java.KoinJavaComponent.get<org.jellyfin.androidtv.seerr.SeerrClient>(org.jellyfin.androidtv.seerr.SeerrClient::class.java).isConfigured
+
+    private var startingCarouselItem = false
+
+    /**
+     * Erg: OK on the banner. A movie starts (or resumes); a series plays its next episode, or opens
+     * its details when there isn't one. Presses while it's starting are ignored, and a failed request
+     * says so instead of crashing.
+     */
+    private fun playCarouselItem(item: org.jellyfin.androidtv.ui.home.carousel.CarouselItem) {
+        val id = runCatching { java.util.UUID.fromString(item.id) }.getOrNull() ?: return
+        if (startingCarouselItem) return
+        startingCarouselItem = true
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val target = withContext(Dispatchers.IO) {
+                    val baseItem = api.userLibraryApi.getItem(itemId = id).content
+                    if (baseItem.type != org.jellyfin.sdk.model.api.BaseItemKind.SERIES) return@withContext id
+                    api.tvShowsApi.getNextUp(
+                        org.jellyfin.sdk.model.api.request.GetNextUpRequest(seriesId = id, limit = 1)
+                    ).content.items.firstOrNull()?.id
+                }
+                if (target != null) playbackHelper.retrieveAndPlay(target, false, requireContext())
+                else navigationRepository.navigate(Destinations.itemDetails(id))
+            } catch (err: org.jellyfin.sdk.api.client.exception.ApiClientException) {
+                timber.log.Timber.w(err, "Could not start carousel item")
+                android.widget.Toast.makeText(requireContext(), org.jellyfin.androidtv.R.string.msg_video_playback_error, android.widget.Toast.LENGTH_LONG).show()
+            } finally {
+                startingCarouselItem = false
+            }
+        }
+    }
 
     private fun scrollHomeToTop() {
         val rowsId = _modernBinding?.contentView?.id ?: _classicBinding?.contentView?.id ?: return
@@ -347,10 +380,7 @@ class HomeFragment : Fragment() {
                         },
                         // Erg: OK starts (or resumes) it, like the banner's Watch now button says;
                         // holding OK, Menu or Info opens the details
-                        onItemPlay = { item ->
-                            val uuid = runCatching { java.util.UUID.fromString(item.id) }.getOrNull()
-                            if (uuid != null) playbackHelper.retrieveAndPlay(uuid, false, requireContext())
-                        },
+                        onItemPlay = { item -> playCarouselItem(item) },
                         isPaused = isCarouselPaused,
                         activeIndex = activeIndex,
                         onActiveIndexChanged = { newIndex ->
