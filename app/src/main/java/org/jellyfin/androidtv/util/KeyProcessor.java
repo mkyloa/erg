@@ -334,6 +334,8 @@ public class KeyProcessor {
                     return true;
                 case MENU_TOGGLE_PIN:
                     PinToHome.toggle(activity, item);
+                    // Pinned from a home card: show the change right away
+                    org.jellyfin.androidtv.ui.home.HomeRowsFragment.reloadPinnedRowsIn(activity);
                     return true;
                 case MENU_MARK_PLAYED:
                     togglePlayed(activity, item.getId(), true);

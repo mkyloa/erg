@@ -579,6 +579,17 @@ private inner class ItemViewSelectedListener : OnItemViewSelectedListener {
 }
 
 	companion object {
+		/** Erg: refreshes the pinned rows of any home screen showing in [activity] (e.g. after a card menu pin). */
+		@JvmStatic
+		fun reloadPinnedRowsIn(activity: androidx.fragment.app.FragmentActivity) {
+			fun visit(manager: androidx.fragment.app.FragmentManager) {
+				manager.fragments.forEach { fragment ->
+					if (fragment is HomeRowsFragment && fragment.view != null) fragment.reloadPinnedRowsIfChanged()
+					if (fragment.isAdded) visit(fragment.childFragmentManager)
+				}
+			}
+			visit(activity.supportFragmentManager)
+		}
 		// Distance from the top of the rows area to the selected row
 		const val ROW_ALIGNMENT_DP = 24
 	}
