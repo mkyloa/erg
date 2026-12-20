@@ -15,6 +15,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.flowWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -61,6 +63,7 @@ import org.jellyfin.androidtv.util.apiclient.itemImages
 import org.jellyfin.androidtv.util.apiclient.parentImages
 import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.sockets.subscribe
+import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.LibraryChangedMessage
 import org.jellyfin.sdk.model.api.UserDataChangedMessage
 import org.koin.android.ext.android.inject
@@ -129,8 +132,18 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 			if (!isActive) return@launch
 
 			Timber.d("Starting parallel loading of ${homesections.size} home sections")
-			val userViewsDeferred = async(Dispatchers.IO) {
-				userViewsRepository.views.first()
+			// Erg: only fetched when a section needs it, and a failed request leaves that section
+			// empty instead of failing the whole home load (an unawaited failed async still cancels
+			// this coroutine and reaches the uncaught exception handler)
+			val userViewsDeferred = async(Dispatchers.IO, start = CoroutineStart.LAZY) {
+				try {
+					userViewsRepository.views.first()
+				} catch (err: CancellationException) {
+					throw err
+				} catch (err: Exception) {
+					Timber.w(err, "Failed to load user views for home")
+					emptyList<BaseItemDto>()
+				}
 			}
 
 			val classicLayout = userSettingPreferences[userSettingPreferences.useClassicHomeScreen]
@@ -161,6 +174,8 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 					}
 				}
 			}.awaitAll()
+			// A lazy child that never started would otherwise keep this job from completing
+			userViewsDeferred.cancel()
 
 			sectionRows.forEach { sectionResult ->
 				when (sectionResult) {
