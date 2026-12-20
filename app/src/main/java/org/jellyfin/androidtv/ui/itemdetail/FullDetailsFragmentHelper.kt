@@ -184,6 +184,13 @@ fun FullDetailsFragment.togglePlayed() {
 fun FullDetailsFragment.playTrailers() {
 	val localTrailerCount = mBaseItem.localTrailerCount ?: 0
 
+	// Erg: a YouTube trailer plays in the app when that's on (Settings > Playback)
+	val inAppTrailer = if (localTrailerCount < 1) org.jellyfin.androidtv.util.sdk.TrailerUtils.inAppTrailerId(mBaseItem) else null
+	if (inAppTrailer != null) {
+		org.jellyfin.androidtv.ui.trailer.TrailerPlayerActivity.start(requireContext(), inAppTrailer)
+		return
+	}
+
 	// External trailer
 	if (localTrailerCount < 1) try {
 		val intent = getExternalTrailerIntent(requireContext(), mBaseItem)

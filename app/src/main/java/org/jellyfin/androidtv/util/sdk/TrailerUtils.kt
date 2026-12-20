@@ -64,10 +64,36 @@ object TrailerUtils {
 		return component != null && component.packageName != FRAMEWORK_STUB_PACKAGE && tryStart(generic)
 	}
 
+	/** Erg: whether YouTube trailers play in the app (Settings > Playback). */
+	private fun inApp() = org.koin.java.KoinJavaComponent.get<org.jellyfin.androidtv.preference.UserPreferences>(
+		org.jellyfin.androidtv.preference.UserPreferences::class.java,
+	)[org.jellyfin.androidtv.preference.UserPreferences.trailersInApp]
+
+	/** Erg: the YouTube id of [item]'s first YouTube trailer, when those play in the app. */
+	@JvmStatic
+	fun inAppTrailerId(item: BaseItemDto): String? = if (!inApp()) null else item.remoteTrailers.orEmpty()
+		.firstNotNullOfOrNull { org.jellyfin.androidtv.ui.trailer.YouTubeTrailers.videoId(it.url) }
+
+	/**
+	 * Erg: plays a YouTube trailer by id, in the app when that's on (it falls back to a YouTube app
+	 * by itself), otherwise in a YouTube app. Returns false when nothing could take it.
+	 */
+	@JvmStatic
+	fun playYouTube(context: Context, videoId: String): Boolean {
+		if (inApp()) {
+			org.jellyfin.androidtv.ui.trailer.TrailerPlayerActivity.start(context, videoId)
+			return true
+		}
+		return openYouTube(context, videoId)
+	}
+
 	@JvmStatic
 	fun hasPlayableTrailers(context: Context, item: BaseItemDto): Boolean {
 		// Local trailer
 		if (item.localTrailerCount != null && item.localTrailerCount!! > 0) return true
+
+		// Erg: a YouTube trailer plays in the app, even with no YouTube app installed
+		if (inAppTrailerId(item) != null) return true
 
 		// External trailer
 		if (getExternalTrailerIntent(context, item) != null) return true

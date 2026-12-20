@@ -470,6 +470,11 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		var videoPlayerEngine = enumPreference("video_player_engine", VideoPlayerEngine.EXOPLAYER)
 
 		/**
+		 * Play YouTube trailers in the app instead of a YouTube app (Erg). Falls back to the app.
+		 */
+		var trailersInApp = booleanPreference("erg_trailers_in_app", true)
+
+		/**
 		 * Play Dolby Vision profile 7 as its HDR10 base layer on devices that can't decode it (Erg).
 		 */
 		var doviProfile7Fallback = booleanPreference("dovi_profile7_fallback", true)

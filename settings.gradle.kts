@@ -26,6 +26,13 @@ dependencyResolutionManagement {
 		mavenCentral()
 		google()
 
+		// Erg: NewPipe's YouTube extractor, for playing trailers in the app; only that group
+		maven("https://jitpack.io") {
+			content {
+				includeGroupByRegex("com\\.github\\.TeamNewPipe.*")
+			}
+		}
+
 		// Jellyfin SDK
 		mavenLocal {
 			content {

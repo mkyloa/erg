@@ -1362,6 +1362,9 @@
     <string name="erg_home_settings">Home settings</string>
     <string name="erg_find_subtitles">Find subtitles</string>
     <string name="erg_trailer_unavailable">No app on this TV can open this trailer</string>
+    <string name="erg_trailer_failed">The trailer stopped playing</string>
+    <string name="erg_trailers_in_app">Play trailers in Erg</string>
+    <string name="erg_trailers_in_app_description">Plays YouTube trailers here instead of in a YouTube app. If YouTube can\'t be read, the YouTube app opens as before.</string>
     <string name="erg_item_not_available">Item not available</string>
     <string name="erg_featured_carousel_item">Featured: %1$s, %2$d of %3$d</string>
     <string name="erg_set_up_seerr">Set up Seerr</string>

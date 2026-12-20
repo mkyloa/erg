@@ -141,6 +141,18 @@ fun SettingsPlaybackScreen() {
 		}
 
 		item {
+			var trailersInApp by rememberPreference(userPreferences, UserPreferences.trailersInApp)
+			ListButton(
+				leadingContent = { Icon(painterResource(R.drawable.ic_trailer), contentDescription = null) },
+				headingContent = { Text(stringResource(R.string.erg_trailers_in_app)) },
+				captionContent = { Text(stringResource(R.string.erg_trailers_in_app_description)) },
+				trailingContent = { org.jellyfin.androidtv.ui.base.form.Checkbox(checked = trailersInApp) },
+				onClick = { trailersInApp = !trailersInApp },
+				modifier = Modifier.focusKey("erg_trailers_in_app")
+			)
+		}
+
+		item {
 			ListButton(
 				leadingContent = { Icon(painterResource(R.drawable.ic_more), contentDescription = null) },
 				headingContent = { Text(stringResource(R.string.pref_playback_advanced)) },

@@ -36,6 +36,7 @@ Starting from upstream rather than from DUNE means Erg keeps the official app's 
 - Choose the player in **Settings → Playback → Video player**: ExoPlayer (best for HDR and Dolby Vision) or **mpv**, which direct-plays almost any file with full ASS subtitle rendering (Android 8.0+)
 - Dolby Vision profile 7 (UHD Blu-ray rips) plays as HDR10 on devices that can't decode it, instead of transcoding
 - Audio and subtitle choices are remembered per series and per user, matched by language plus forced / SDH / commentary, so the next episode picks the same kind of track
+- YouTube trailers (on details pages and in Seerr) play in Erg, up to 1080p; if YouTube can't be read they open in a YouTube app as before. Turn off in **Settings → Playback → Play trailers in Erg**
 
 **Polish**
 - Crossfading carousel, animated focus states, and loading skeletons instead of spinners
@@ -99,9 +100,12 @@ git merge v0.21.0   # example
 - [Jellyfin for Android TV](https://github.com/jellyfin/jellyfin-androidtv) by the Jellyfin contributors: the foundation of this app
 - [DUNE](https://github.com/Sam42a/DUNE) by Sam42a: the visual design Erg carries forward
 - [Seerr](https://github.com/seerr-team/seerr): the request server Erg integrates with
+- [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor): reads YouTube trailers so they play in the app
 
 ## License
 
 GPL-2.0, like the projects it builds on. See [LICENSE](LICENSE).
 
 The mpv engine uses [libmpv-android](https://github.com/jarnedemeulemeester/libmpv-android). Its wrapper code is MIT, but the published package (with the bundled mpv/FFmpeg binaries) declares GPL-3.0-or-later. Upstream does not say whether its GPL-2.0 is "only" or "or later", so resolve that (or switch to a compatibly licensed mpv build) before distributing Erg builds publicly.
+
+In-app trailers use [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor), which is GPL-3.0-or-later: the same question applies. Playing YouTube outside YouTube's own apps is also against YouTube's terms of service.
