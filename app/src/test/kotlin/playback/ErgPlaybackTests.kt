@@ -12,6 +12,7 @@ import io.mockk.every
 import io.mockk.mockk
 import org.jellyfin.androidtv.ui.playback.dovi.asBaseLayer
 import org.jellyfin.androidtv.ui.playback.dovi.isDolbyVisionProfile7
+import org.jellyfin.androidtv.ui.playback.mpv.MpvStreamIndex
 import org.jellyfin.androidtv.util.profile.MediaCodecCapabilitiesTest
 import org.jellyfin.androidtv.util.profile.createDeviceProfile
 import org.jellyfin.androidtv.util.profile.createMpvDeviceProfile
@@ -55,6 +56,32 @@ private fun unsupportedHevcRanges(fallback: Boolean): List<String> =
 		.flatMap { it.value.orEmpty().split('|') }
 
 class ErgPlaybackTests : FunSpec({
+	test("mpv stream index skips external streams listed before embedded ones") {
+		// Jellyfin: 0 = external .srt, 1 = video, 2 = audio eng, 3 = audio jpn
+		val external = listOf(0)
+		MpvStreamIndex.toContainer(1, external) shouldBe 0
+		MpvStreamIndex.toContainer(3, external) shouldBe 2
+		MpvStreamIndex.toJellyfin(2, external) shouldBe 3
+		MpvStreamIndex.toJellyfin(0, external) shouldBe 1
+	}
+
+	test("mpv stream index is unchanged without external streams or when they come last") {
+		MpvStreamIndex.toContainer(2, emptyList()) shouldBe 2
+		MpvStreamIndex.toJellyfin(2, emptyList()) shouldBe 2
+		// Jellyfin: 0 = video, 1 = audio, 2 = embedded sub, 3 = external .srt
+		MpvStreamIndex.toContainer(2, listOf(3)) shouldBe 2
+		MpvStreamIndex.toJellyfin(2, listOf(3)) shouldBe 2
+	}
+
+	test("mpv stream index round-trips with several external streams") {
+		val external = listOf(0, 1, 2)
+		for (container in 0..5) {
+			val jellyfin = MpvStreamIndex.toJellyfin(container, external)
+			(jellyfin in external) shouldBe false
+			MpvStreamIndex.toContainer(jellyfin, external) shouldBe container
+		}
+	}
+
 	test("Dolby Vision profile 7 is detected from the codecs string") {
 		dv("dvhe.07.06").isDolbyVisionProfile7() shouldBe true
 		dv("dvh1.07.06").isDolbyVisionProfile7() shouldBe true

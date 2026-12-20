@@ -559,14 +559,16 @@ public class VideoManager {
 
         if (mMpv != null) {
             List<MpvPlayer.ExternalSubtitle> externalSubtitles = new ArrayList<>();
+            List<Integer> externalIndexes = new ArrayList<>();
             for (MediaStream mediaStream : streamInfo.getMediaSource().getMediaStreams()) {
+                if (mediaStream.isExternal()) externalIndexes.add(mediaStream.getIndex());
                 if (mediaStream.getType() != MediaStreamType.SUBTITLE) continue;
                 if (mediaStream.getDeliveryMethod() != SubtitleDeliveryMethod.EXTERNAL || mediaStream.getDeliveryUrl() == null) continue;
                 String url = api.createUrl(mediaStream.getDeliveryUrl(), Collections.emptyMap(), Collections.emptyMap(), true);
                 externalSubtitles.add(new MpvPlayer.ExternalSubtitle(mediaStream.getIndex(), url, mediaStream.getDisplayTitle(), mediaStream.getLanguage()));
             }
             // Track selection happens through the controller once the file is open
-            mMpv.load(path, 0, externalSubtitles, null, null);
+            mMpv.load(path, 0, externalSubtitles, null, null, externalIndexes);
             return;
         }
 

@@ -79,6 +79,8 @@ class MpvPlayer(
 	private var lastPlayingState = false
 
 	private var externalSubtitles: List<ExternalSubtitle> = emptyList()
+	// Jellyfin indexes of every external stream, delivered to mpv or not (see MpvStreamIndex)
+	private var externalStreamIndexes: List<Int> = emptyList()
 	private var initialAudioIndex: Int? = null
 	private var initialSubtitleIndex: Int? = null
 	private val positionCallbacks = mutableListOf<PositionCallback>()
@@ -197,7 +199,14 @@ class MpvPlayer(
 	 * Starts playing [url] at [startMs]. [audioIndex] and [subtitleIndex] are Jellyfin media
 	 * stream indexes to select once the file is open (-1 disables subtitles, null keeps mpv's choice).
 	 */
-	fun load(url: String, startMs: Long, subtitles: List<ExternalSubtitle>, audioIndex: Int?, subtitleIndex: Int?) {
+	fun load(
+		url: String,
+		startMs: Long,
+		subtitles: List<ExternalSubtitle>,
+		audioIndex: Int?,
+		subtitleIndex: Int?,
+		externalIndexes: List<Int> = subtitles.map { it.jellyfinIndex },
+	) {
 		// Erg: a new file starts clean. The controller only clears skip callbacks when it stops a
 		// playing file, so after an episode ended on its own the old intro/credits callbacks stayed
 		// and fired in the next episode. The old duration also showed until the new one arrived.
@@ -207,6 +216,7 @@ class MpvPlayer(
 			durationMs = 0L
 			cacheEndMs = 0L
 			externalSubtitles = subtitles
+			externalStreamIndexes = externalIndexes
 			initialAudioIndex = audioIndex
 			initialSubtitleIndex = subtitleIndex
 			positionMs = startMs
@@ -345,12 +355,17 @@ class MpvPlayer(
 		}
 	}
 
-	/** Embedded streams keep the container's stream index, which is Jellyfin's media stream index. */
+	/**
+	 * Embedded streams are matched on the container's stream index, which is Jellyfin's index minus
+	 * the external streams numbered before it.
+	 */
 	private fun trackFor(type: String, jellyfinIndex: Int): Track? {
 		val all = tracks().filter { it.type == type }
 		val external = externalSubtitles.firstOrNull { it.jellyfinIndex == jellyfinIndex }
-		return if (external != null) all.firstOrNull { it.external && it.externalFile == external.url }
-		else all.firstOrNull { !it.external && it.ffIndex == jellyfinIndex }
+		if (external != null) return all.firstOrNull { it.external && it.externalFile == external.url }
+		if (jellyfinIndex in externalStreamIndexes) return null
+		val containerIndex = MpvStreamIndex.toContainer(jellyfinIndex, externalStreamIndexes)
+		return all.firstOrNull { !it.external && it.ffIndex == containerIndex }
 	}
 
 	fun selectAudio(jellyfinIndex: Int): Boolean {
@@ -374,7 +389,7 @@ class MpvPlayer(
 	fun selectedIndex(type: String): Int {
 		val track = tracks().firstOrNull { it.type == type && it.selected } ?: return -1
 		if (track.external) return externalSubtitles.firstOrNull { it.url == track.externalFile }?.jellyfinIndex ?: -1
-		return track.ffIndex ?: -1
+		return track.ffIndex?.let { MpvStreamIndex.toJellyfin(it, externalStreamIndexes) } ?: -1
 	}
 
 	// --- Events (native thread) -----------------------------------------------------------
