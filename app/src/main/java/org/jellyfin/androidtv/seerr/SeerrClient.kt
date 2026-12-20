@@ -332,7 +332,9 @@ class SeerrClient(
 	private fun Response.checkSuccess(): String {
 		val text = body?.string().orEmpty()
 		if (!isSuccessful) {
-			if (code == 401) {
+			// Erg: only a request that carried the stored session proves it expired; a wrong
+			// password on sign-in (or Quick Connect) also returns 401 and must not sign the user out
+			if (code == 401 && request.header("Cookie") != null && request.header("Cookie") == sessionCookie) {
 				sessionCookie = null
 				_signedInUser.value = null
 			}

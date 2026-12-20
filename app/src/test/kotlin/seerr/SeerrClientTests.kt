@@ -152,6 +152,15 @@ class SeerrClientTests : FunSpec({
 		f.client.signedInUser.value.shouldBeNull()
 	}
 
+	test("a rejected sign-in keeps the stored session") {
+		val f = Fixture()
+		f.enqueue(USER_JSON, 200, "Set-Cookie" to "connect.sid=one; Path=/")
+		f.client.signInJellyfin("a", "b")
+		f.enqueue("""{"message":"Unauthorized"}""", 401)
+		shouldThrow<SeerrException> { f.client.signInLocal("m@example.com", "wrong") }
+		f.client.hasSession shouldBe true
+	}
+
 	test("sign-in without a session cookie fails") {
 		val f = Fixture()
 		f.enqueue(USER_JSON)
