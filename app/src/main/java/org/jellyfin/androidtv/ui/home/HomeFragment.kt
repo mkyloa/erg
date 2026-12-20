@@ -150,6 +150,7 @@ class HomeFragment : Fragment() {
     private val sessionRepository by inject<SessionRepository>()
     private val navigationRepository by inject<NavigationRepository>()
     private val mediaManager by inject<MediaManager>()
+    private val playbackHelper by inject<org.jellyfin.androidtv.util.PlaybackHelper>()
     private val playbackLauncher: PlaybackLauncher by inject()
     private val userSettingPreferences: UserSettingPreferences by inject()
     private val userPreferences: UserPreferences by inject()
@@ -323,6 +324,12 @@ class HomeFragment : Fragment() {
                                 navigationRepository.navigate(Destinations.itemDetails(uuid))
                             } catch (e: Exception) {
                             }
+                        },
+                        // Erg: OK starts (or resumes) it, like the banner's Watch now button says;
+                        // holding OK, Menu or Info opens the details
+                        onItemPlay = { item ->
+                            val uuid = runCatching { java.util.UUID.fromString(item.id) }.getOrNull()
+                            if (uuid != null) playbackHelper.retrieveAndPlay(uuid, false, requireContext())
                         },
                         isPaused = isCarouselPaused,
                         activeIndex = activeIndex,

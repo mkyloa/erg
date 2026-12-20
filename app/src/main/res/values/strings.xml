@@ -1376,6 +1376,7 @@
     <string name="erg_identify_applying">Applying %1$s and refreshing metadata…</string>
     <string name="erg_identify_done">%1$s identified</string>
     <string name="erg_sort_default_order">Default order</string>
+    <string name="erg_watch_now">Watch now</string>
     <string name="erg_subtitles_title">Subtitles for %1$s</string>
     <string name="erg_subtitles_current">On this item now</string>
     <string name="erg_subtitles_none">No subtitles yet</string>
