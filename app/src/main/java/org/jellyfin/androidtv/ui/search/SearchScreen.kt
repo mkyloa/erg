@@ -80,7 +80,9 @@ fun SearchScreen(
 	onNavigateToItem: (BaseRowItem) -> Unit,
 	onVoiceSearch: () -> Unit,
 	modifier: Modifier = Modifier,
-	initialQuery: String? = null
+	initialQuery: String? = null,
+	externalQuery: String? = null,
+	onExternalQueryApplied: () -> Unit = {},
 ) {
 	val context = LocalContext.current
 	val searchResults by viewModel.searchResultsFlow.collectAsStateWithLifecycle()
@@ -135,6 +137,15 @@ fun SearchScreen(
 			delay(100)
 			if (lastOpenedId == null || query.isBlank()) searchFieldFocusRequester.requestFocus()
 		}
+	}
+
+	// Erg: a voice or system search query replaces what's in the box and searches right away
+	LaunchedEffect(externalQuery) {
+		val external = externalQuery ?: return@LaunchedEffect
+		query = external
+		lastOpenedId = null
+		viewModel.searchImmediately(external)
+		onExternalQueryApplied()
 	}
 
 	LaunchedEffect(searchResults, seerrResults, trending) {
