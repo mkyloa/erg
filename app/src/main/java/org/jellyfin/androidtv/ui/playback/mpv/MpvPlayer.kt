@@ -198,8 +198,14 @@ class MpvPlayer(
 	 * stream indexes to select once the file is open (-1 disables subtitles, null keeps mpv's choice).
 	 */
 	fun load(url: String, startMs: Long, subtitles: List<ExternalSubtitle>, audioIndex: Int?, subtitleIndex: Int?) {
+		// Erg: a new file starts clean. The controller only clears skip callbacks when it stops a
+		// playing file, so after an episode ended on its own the old intro/credits callbacks stayed
+		// and fired in the next episode. The old duration also showed until the new one arrived.
+		positionCallbacks.clear()
 		val load = {
 			fileLoaded = false
+			durationMs = 0L
+			cacheEndMs = 0L
 			externalSubtitles = subtitles
 			initialAudioIndex = audioIndex
 			initialSubtitleIndex = subtitleIndex
@@ -284,7 +290,8 @@ class MpvPlayer(
 
 	/** Runs [callback] whenever normal playback passes [positionMs]. */
 	fun addPositionCallback(positionMs: Long, callback: Runnable) {
-		positionCallbacks += PositionCallback(positionMs, callback)
+		// Callbacks fire when playback moves past their position, so one at 0 would never fire
+		positionCallbacks += PositionCallback(maxOf(positionMs, 1L), callback)
 	}
 
 	fun clearPositionCallbacks() = positionCallbacks.clear()
