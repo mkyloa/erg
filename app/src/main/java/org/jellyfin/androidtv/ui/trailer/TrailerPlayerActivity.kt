@@ -126,7 +126,8 @@ class TrailerPlayerActivity : FragmentActivity() {
 	}
 
 	override fun onDestroy() {
-		playerView.player = null
+		// Not set up when started without a video id
+		if (::playerView.isInitialized) playerView.player = null
 		player?.release()
 		player = null
 		super.onDestroy()
