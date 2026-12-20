@@ -104,6 +104,16 @@ fun FullDetailsFragment.showDetailsMenu(
 	if (identifyButton?.isVisible == false) {
 		item(getString(R.string.erg_identify)) { showIdentifyDialog(baseItemDto) }
 	}
+
+	// Erg: folded buttons whose action lives in the button itself
+	if (mWatchedToggleButton?.isVisible == false) {
+		val playedLabel = if (mBaseItem.userData?.played == true) R.string.lbl_mark_unplayed else R.string.lbl_mark_played
+		item(getString(playedLabel)) { togglePlayed() }
+	}
+
+	if (deleteButton?.isVisible == false) {
+		item(getString(R.string.lbl_delete)) { deleteButton.performClick() }
+	}
 }.showIfNotEmpty()
 
 fun FullDetailsFragment.createFakeSeriesTimerBaseItemDto(timer: SeriesTimerInfoDto) = BaseItemDto(
@@ -215,11 +225,19 @@ fun FullDetailsFragment.populatePreviousButton() {
 	val api by inject<ApiClient>()
 
 	lifecycleScope.launch {
-		val siblings = withContext(Dispatchers.IO) {
-			api.tvShowsApi.getEpisodes(
-				seriesId = requireNotNull(mBaseItem.seriesId),
-				adjacentTo = mBaseItem.id,
-			).content
+		// Erg: a failed lookup (network, server) just leaves the button hidden instead of crashing
+		val siblings = try {
+			withContext(Dispatchers.IO) {
+				api.tvShowsApi.getEpisodes(
+					seriesId = requireNotNull(mBaseItem.seriesId),
+					adjacentTo = mBaseItem.id,
+				).content
+			}
+		} catch (err: ApiClientException) {
+			Timber.w(err, "Failed to find the previous episode")
+			mPrevButton.isVisible = false
+			showMoreButtonIfNeeded()
+			return@launch
 		}
 
 		val currentIndex = siblings.items.indexOfFirst { it.id == mBaseItem.id }

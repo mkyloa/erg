@@ -1227,12 +1227,10 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         if (shuffleButton != null) actionsList.add(shuffleButton);
         if (favButton != null) actionsList.add(favButton);
         if (goToSeriesButton != null) actionsList.add(goToSeriesButton);
-        if (mVersionsButton != null) actionsList.add(mVersionsButton);
-        if (mRecordButton != null) actionsList.add(mRecordButton);
-        if (mRecSeriesButton != null) actionsList.add(mRecSeriesButton);
-        if (mSeriesSettingsButton != null) actionsList.add(mSeriesSettingsButton);
+        // Erg: only buttons the More menu can stand in for may fold into it. Versions and the
+        // recording buttons have no menu entry, and Previous episode is hidden on purpose on a
+        // first episode (folding logic would show it again), so those stay out of this list.
         if (mWatchedToggleButton != null) actionsList.add(mWatchedToggleButton);
-        if (mPrevButton != null) actionsList.add(mPrevButton);
         if (deleteButton != null) actionsList.add(deleteButton);
         if (identifyButton != null) actionsList.add(identifyButton);
 
