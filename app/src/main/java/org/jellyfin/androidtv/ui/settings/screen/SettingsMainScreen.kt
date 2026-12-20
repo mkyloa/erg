@@ -38,6 +38,16 @@ fun SettingsMainScreen() {
 			)
 		}
 
+		// Erg: the home screen (rows, pinned rows, carousel) was the last entry under Customization
+		item {
+			ListButton(
+				leadingContent = { Icon(painterResource(R.drawable.ic_house), contentDescription = null) },
+				headingContent = { Text(stringResource(R.string.home_prefs)) },
+				onClick = { router.push(Routes.HOME) },
+				modifier = Modifier.focusKey(Routes.HOME),
+			)
+		}
+
 		item {
 			ListButton(
 				leadingContent = { Icon(painterResource(R.drawable.ic_adjust), contentDescription = null, modifier = Modifier.size(24.dp)) },
