@@ -1353,6 +1353,7 @@
     <string name="erg_featured_empty_hint">Unwatched movies from your libraries show up here. Pick the rows you want on home, or add Seerr to discover and request new titles.</string>
     <string name="erg_home_settings">Home settings</string>
     <string name="erg_find_subtitles">Find subtitles</string>
+    <string name="erg_trailer_unavailable">No app on this TV can open this trailer</string>
     <string name="erg_item_not_available">Item not available</string>
     <string name="erg_featured_carousel_item">Featured: %1$s, %2$d of %3$d</string>
     <string name="erg_set_up_seerr">Set up Seerr</string>

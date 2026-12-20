@@ -188,6 +188,8 @@ fun FullDetailsFragment.playTrailers() {
 	if (localTrailerCount < 1) try {
 		val intent = getExternalTrailerIntent(requireContext(), mBaseItem)
 		if (intent != null) startActivity(intent)
+		// Erg: no app can open the trailer (often no YouTube app): say so instead of doing nothing
+		else Toast.makeText(requireContext(), getString(R.string.erg_trailer_unavailable), Toast.LENGTH_LONG).show()
 	} catch (exception: ActivityNotFoundException) {
 		Timber.w(exception, "Unable to open external trailer")
 		Toast.makeText(
