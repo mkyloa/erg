@@ -236,6 +236,11 @@ class MpvPlayer(
 		mpv.setPropertyString("start", "none")
 
 		// Add external subtitles without selecting them ("auto" would pick one)
+		// TODO(erg): sub-add blocks this (main) thread until mpv has fetched each file, with mpv's
+		//  30 s network timeout, so many external subtitles on a slow server can freeze the UI (ANR).
+		//  libmpv 1.1.0 (dev.jdtech.mpv) has no async command, and running these on another thread
+		//  risks native calls after release() destroys the handle. Fix with command_async in a newer
+		//  binding, or by making release() wait for a background sub-add loop.
 		for (subtitle in externalSubtitles) {
 			val args = mutableListOf("sub-add", subtitle.url, "auto")
 			args += subtitle.title ?: subtitle.language ?: "External"
