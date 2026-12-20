@@ -83,7 +83,8 @@ publishing it anywhere.
 
 ## Installing on your phone
 
-1. Build an APK (above), or take one from a CI artifact if you add a workflow.
+1. Build an APK (above), or download `erg-remote-android` from the latest *Companion / Build* run on the
+   `companion` branch (GitHub → Actions; artifacts are kept for 14 days).
 2. Either:
    - **USB**: enable *Developer options → USB debugging* on the phone, connect it, run `adb install -r app/build/outputs/apk/release/erg-remote-release.apk`; or
    - **Sideload**: copy the APK to the phone (Drive, email, `adb push`), open it, and allow *Install unknown apps* for the app you opened it from.
