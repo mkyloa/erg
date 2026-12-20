@@ -148,6 +148,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
     private ArrayList<MediaSourceInfo> versions;
     private final Lazy<org.jellyfin.sdk.api.client.ApiClient> api = inject(org.jellyfin.sdk.api.client.ApiClient.class);
     private final Lazy<UserPreferences> userPreferences = inject(UserPreferences.class);
+    private final Lazy<org.jellyfin.androidtv.data.repository.ExternalAppRepository> externalAppRepository = inject(org.jellyfin.androidtv.data.repository.ExternalAppRepository.class);
     private final Lazy<DataRefreshService> dataRefreshService = inject(DataRefreshService.class);
     private final Lazy<BackgroundService> backgroundService = inject(BackgroundService.class);
     final Lazy<MediaManager> mediaManager = inject(MediaManager.class);
@@ -839,7 +840,10 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             mDetailsOverviewRow.addAction(playButton);
 
             // Add External Player button
-            if (BaseItemExtensionsKt.canPlay(mBaseItem) && mBaseItem.getMediaSources() != null && !mBaseItem.getMediaSources().isEmpty()) {
+            // Erg: only when an external player has been picked in settings; otherwise it's an
+            // extra button on every page that hands the video to whatever app claims it
+            if (BaseItemExtensionsKt.canPlay(mBaseItem) && mBaseItem.getMediaSources() != null && !mBaseItem.getMediaSources().isEmpty()
+                    && externalAppRepository.getValue().getConfiguredExternalPlayerApp(requireContext()) != null) {
                 DetailButton externalPlayerButton = DetailButton.create(requireContext(),
                         R.drawable.ic_playback,
                     getString(R.string.lbl_play_external), new View.OnClickListener() {
@@ -1156,8 +1160,9 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         }
 
         // Erg: "N missing seasons" from Seerr, shown once Seerr confirms there are some
+        // Erg: shown once Seerr answers, so it goes last (after More, below): appearing there
+        // doesn't move the buttons the user may already be on
         DetailButton seerrButton = FullDetailsFragmentHelperKt.createSeerrMissingSeasonsButton(this, mBaseItem);
-        if (seerrButton != null) mDetailsOverviewRow.addAction(seerrButton);
 
         // Erg: Jellyfin's Identify, for administrators on movies and shows
         if (Identify.isAvailable(mBaseItem)) {
@@ -1180,6 +1185,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
 
         moreButton.setVisibility(View.GONE);
         mDetailsOverviewRow.addAction(moreButton);
+        if (seerrButton != null) mDetailsOverviewRow.addAction(seerrButton);
         if (mBaseItem.getType() != BaseItemKind.EPISODE)
             showMoreButtonIfNeeded();  //Episodes check for previous and then call this above
     }
