@@ -1349,7 +1349,10 @@
     <string name="erg_update_failed">Update failed: %1$s</string>
     <string name="erg_update_hide">Hide</string>
     <string name="erg_update_close">Close</string>
-    <string name="erg_featured_empty">No featured content available</string>
+    <string name="erg_featured_empty">Nothing to feature yet</string>
+    <string name="erg_featured_empty_hint">Unwatched movies from your libraries show up here. Pick the rows you want on home, or add Seerr to discover and request new titles.</string>
+    <string name="erg_home_settings">Home settings</string>
+    <string name="erg_set_up_seerr">Set up Seerr</string>
     <string name="erg_featured_failed">Couldn\'t load featured content</string>
     <string name="erg_featured_carousel">Featured</string>
     <string name="erg_retry">Retry</string>

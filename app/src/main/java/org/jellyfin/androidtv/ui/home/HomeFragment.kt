@@ -72,6 +72,9 @@ class HomeFragment : Fragment() {
     private val carouselViewModel: CarouselViewModel by viewModel()
     private val settingsViewModel: SettingsViewModel by activityViewModel()
 
+    private fun koinSeerrConfigured(): Boolean =
+        org.koin.java.KoinJavaComponent.get<org.jellyfin.androidtv.seerr.SeerrClient>(org.jellyfin.androidtv.seerr.SeerrClient::class.java).isConfigured
+
     private fun scrollHomeToTop() {
         val rowsId = _modernBinding?.contentView?.id ?: _classicBinding?.contentView?.id ?: return
         (childFragmentManager.findFragmentById(rowsId) as? HomeRowsFragment)?.setSelectedPosition(0, true)
@@ -374,15 +377,10 @@ class HomeFragment : Fragment() {
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .border(
-                                    width = 1.dp,
-                                    color = org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.text,
-                                    shape = org.jellyfin.androidtv.ui.composable.item.rememberButtonShape()
-                                )
-                                .padding(horizontal = 20.dp, vertical = 16.dp)
-                        ) {
+                        // Erg: nothing to feature (a new server, or everything watched): say what
+                        // goes here and offer the next steps instead of a dead end
+                        val seerrConfigured = androidx.compose.runtime.remember { koinSeerrConfigured() }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             androidx.compose.material3.Text(
                                 text = androidx.compose.ui.res.stringResource(org.jellyfin.androidtv.R.string.erg_featured_empty),
                                 style = androidx.compose.material3.MaterialTheme.typography.bodyLarge.copy(
@@ -392,6 +390,28 @@ class HomeFragment : Fragment() {
                                 color = org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.text,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
                             )
+                            androidx.compose.material3.Text(
+                                text = androidx.compose.ui.res.stringResource(org.jellyfin.androidtv.R.string.erg_featured_empty_hint),
+                                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                                color = org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.textMuted,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
+                            androidx.compose.foundation.layout.Row(modifier = Modifier.padding(top = 16.dp)) {
+                                org.jellyfin.androidtv.ui.base.button.Button(
+                                    onClick = { settingsViewModel.show(org.jellyfin.androidtv.ui.settings.Routes.HOME) },
+                                ) {
+                                    org.jellyfin.androidtv.ui.base.Text(androidx.compose.ui.res.stringResource(org.jellyfin.androidtv.R.string.erg_home_settings))
+                                }
+                                if (!seerrConfigured) {
+                                    org.jellyfin.androidtv.ui.base.button.Button(
+                                        onClick = { settingsViewModel.show(org.jellyfin.androidtv.ui.settings.Routes.SEERR) },
+                                        modifier = Modifier.padding(start = 12.dp),
+                                    ) {
+                                        org.jellyfin.androidtv.ui.base.Text(androidx.compose.ui.res.stringResource(org.jellyfin.androidtv.R.string.erg_set_up_seerr))
+                                    }
+                                }
+                            }
                         }
                     }
                 }
