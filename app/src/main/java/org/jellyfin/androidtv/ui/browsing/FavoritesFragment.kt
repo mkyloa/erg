@@ -23,6 +23,15 @@ import org.jellyfin.sdk.model.api.SortOrder
 import org.jellyfin.sdk.model.api.request.GetItemsRequest
 import org.koin.android.ext.android.inject
 
+// Erg: refresh after (un)favoriting an item or watching something, not only on library changes;
+// unfavorited items stayed listed and the watched-history rows didn't update after playback
+private val FAVORITES_ROW_TRIGGERS = arrayOf(
+	ChangeTriggerType.LibraryUpdated,
+	ChangeTriggerType.FavoriteUpdate,
+	ChangeTriggerType.MoviePlayback,
+	ChangeTriggerType.TvPlayback,
+)
+
 class FavoritesFragment : EnhancedBrowseFragment() {
 	private val dataRefreshService: DataRefreshService by inject()
 
@@ -194,7 +203,7 @@ class FavoritesFragment : EnhancedBrowseFragment() {
 							6, // chunkSize
 							false, // preferParentThumb
 							true, // staticHeight
-							arrayOf(ChangeTriggerType.LibraryUpdated)
+							FAVORITES_ROW_TRIGGERS
 						)
 					).addToRowsAdapter(context, musicVideoCardPresenter, rowsAdapter)
 				}
@@ -212,7 +221,7 @@ class FavoritesFragment : EnhancedBrowseFragment() {
 						8, // chunkSize
 						false, // preferParentThumb
 						true, // staticHeight
-						arrayOf(ChangeTriggerType.LibraryUpdated)
+						FAVORITES_ROW_TRIGGERS
 					)
 				).addToRowsAdapter(context, noInfoPresenter, rowsAdapter)
 			}
