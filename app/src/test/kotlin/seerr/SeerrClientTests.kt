@@ -131,14 +131,16 @@ class SeerrClientTests : FunSpec({
 		f.client.hasSession shouldBe false
 	}
 
-	test("entering the http address of a server already moved to https keeps it and the sessions") {
+	test("switching between http and https of the same server keeps the sessions") {
 		val f = Fixture()
 		f.enqueue(USER_JSON, 200, "Set-Cookie" to "connect.sid=one; Path=/")
 		f.client.signInJellyfin("a", "b")
 		// As stored after an http -> https redirect from a reverse proxy
 		f.prefs.map["server_url"] = "https://seerr.example.com"
 		f.client.serverUrl = "http://seerr.example.com"
-		f.client.serverUrl shouldBe "https://seerr.example.com"
+		f.client.serverUrl shouldBe "http://seerr.example.com"
+		f.client.hasSession shouldBe true
+		f.client.serverUrl = "https://seerr.example.com"
 		f.client.hasSession shouldBe true
 		// A different host is still a different server
 		f.client.serverUrl = "http://other.example.com"

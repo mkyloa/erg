@@ -77,9 +77,12 @@ class SeerrClient(
 		get() = prefs.getString(KEY_URL, null)
 		set(value) {
 			val normalized = value?.let(::normalizeUrl)
-			// Erg: the http address of a server we already moved to https (after a redirect) is the
-			// same server; keep the https address and the sessions
-			if (normalized != null && isHttpOfStoredHttps(normalized)) return
+			// Erg: http vs https of the same server (e.g. after an https redirect, or switching back
+			// when https stops working) is the same server: store it, but keep everyone's sessions
+			if (normalized != null && normalized != serverUrl && isSameServer(normalized)) {
+				prefs.edit { putString(KEY_URL, normalized) }
+				return
+			}
 			if (normalized != serverUrl) {
 				// A different server invalidates every stored session
 				prefs.edit {
@@ -90,11 +93,10 @@ class SeerrClient(
 			}
 		}
 
-	private fun isHttpOfStoredHttps(url: String): Boolean {
+	private fun isSameServer(url: String): Boolean {
 		val typed = url.toHttpUrlOrNull() ?: return false
 		val stored = serverUrl?.toHttpUrlOrNull() ?: return false
-		return !typed.isHttps && stored.isHttps && typed.host == stored.host &&
-			typed.encodedPath.trimEnd('/') == stored.encodedPath.trimEnd('/')
+		return typed.host == stored.host && typed.encodedPath.trimEnd('/') == stored.encodedPath.trimEnd('/')
 	}
 
 	private val sessionKey: String?
