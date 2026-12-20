@@ -1,6 +1,7 @@
 package org.jellyfin.androidtv.update
 
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -104,6 +105,8 @@ class ErgUpdater(private val context: Context) {
 		if (!force && !autoCheck) return
 		val now = System.currentTimeMillis()
 		if (!force && now - prefs.getLong(KEY_LAST_CHECK, 0) < CHECK_INTERVAL_MS) return
+		// Erg: don't replace the progress of a running download/install with a check result
+		if (installJob?.isActive == true) return
 
 		_state.value = State.Checking
 		_state.value = try {
@@ -116,6 +119,10 @@ class ErgUpdater(private val context: Context) {
 				!force && prefs.getString(KEY_DISMISSED, null) == release.version -> State.Idle
 				else -> State.Available(release)
 			}
+		} catch (err: CancellationException) {
+			// Leaving the screen mid-check is not a failure
+			_state.value = State.Idle
+			throw err
 		} catch (err: Exception) {
 			Timber.w(err, "Update check failed")
 			State.Error(err.message ?: err.toString())
@@ -157,10 +164,16 @@ class ErgUpdater(private val context: Context) {
 		val asset = release.apk ?: return
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
 			_state.value = State.NeedsPermission(release)
-			context.startActivity(
-				Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
-					.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-			)
+			try {
+				context.startActivity(
+					Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+						.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+				)
+			} catch (err: ActivityNotFoundException) {
+				// Some TV builds have no per-app "install unknown apps" screen
+				Timber.w(err, "No settings screen for installing unknown apps")
+				_state.value = State.Error("Allow Erg to install unknown apps in the system settings, then try again")
+			}
 			return
 		}
 
