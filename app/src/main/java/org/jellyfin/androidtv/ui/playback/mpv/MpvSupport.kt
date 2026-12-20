@@ -55,6 +55,14 @@ object MpvSupport {
 			audioSpdif = spdif,
 			cacheMegabytes = cacheMegabytes,
 			subtitleScale = subtitleScale,
+			// Erg: only the size used to reach mpv; colors, weight and position were ignored
+			subtitleStyle = MpvPlayer.SubtitleStyle(
+				textColor = userPreferences[UserPreferences.subtitlesTextColor],
+				outlineColor = userPreferences[UserPreferences.subtitleTextStrokeColor],
+				backgroundColor = userPreferences[UserPreferences.subtitlesBackgroundColor],
+				bold = userPreferences[UserPreferences.subtitlesTextWeight] >= 600,
+				bottomOffset = userPreferences[UserPreferences.subtitlesOffsetPosition],
+			),
 			debugLogging = userPreferences[UserPreferences.debuggingEnabled],
 		)
 	}

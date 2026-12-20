@@ -52,7 +52,19 @@ class MpvPlayer(
 		/** Demuxer cache size in MiB. */
 		val cacheMegabytes: Int = 96,
 		val subtitleScale: Double = 1.0,
+		/** Erg: the subtitle style settings, as for ExoPlayer. Colors are ARGB. */
+		val subtitleStyle: SubtitleStyle? = null,
 		val debugLogging: Boolean = false,
+	)
+
+	/** Text subtitle style; ASS subtitles keep their own styling. */
+	data class SubtitleStyle(
+		val textColor: Long,
+		val outlineColor: Long,
+		val backgroundColor: Long,
+		val bold: Boolean,
+		/** Distance from the bottom as a fraction of the height (ExoPlayer's bottom padding). */
+		val bottomOffset: Float,
 	)
 
 	/** A subtitle file the server delivers separately from the video. */
@@ -140,6 +152,22 @@ class MpvPlayer(
 
 		// Subtitles: keep embedded ASS styling, scale plain text subtitles
 		setOptionString("sub-scale", String.format(Locale.US, "%.2f", options.subtitleScale))
+		options.subtitleStyle?.let { style ->
+			fun color(argb: Long) = String.format(Locale.US, "#%08X", argb and 0xFFFFFFFFL)
+			fun alpha(argb: Long) = (argb ushr 24) and 0xFF
+			setOptionString("sub-color", color(style.textColor))
+			setOptionString("sub-border-color", color(style.outlineColor))
+			if (alpha(style.outlineColor) == 0L) setOptionString("sub-border-size", "0")
+			if (alpha(style.backgroundColor) > 0L) {
+				// A box behind the text; older libmpv without this style draws it as a shadow
+				setOptionString("sub-border-style", "background-box")
+				setOptionString("sub-back-color", color(style.backgroundColor))
+			}
+			setOptionString("sub-bold", if (style.bold) "yes" else "no")
+			// mpv positions subtitles from the top (100 = bottom edge)
+			val position = (100 - style.bottomOffset * 100).toInt().coerceIn(0, 100)
+			setOptionString("sub-pos", position.toString())
+		}
 		setOptionString("sub-auto", "no")
 		setOptionString("slang", "")
 		setOptionString("sid", "no")
