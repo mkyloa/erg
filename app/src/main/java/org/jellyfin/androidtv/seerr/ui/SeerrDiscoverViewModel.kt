@@ -151,6 +151,8 @@ sealed interface SeerrDetailState {
 		val loading: Boolean = true,
 		val busy: Set<Int> = emptySet(),
 		val message: String? = null,
+		/** Requests fetched from Seerr so far, including ones [items] leaves out; the next page's offset. */
+		val fetched: Int = 0,
 	) : SeerrDetailState
 }
 
@@ -480,7 +482,9 @@ class SeerrDiscoverViewModel(
 	private suspend fun loadRequestsPage(id: Int, reset: Boolean) {
 		val requests = _stack.value.firstOrNull { it.id == id }?.state as? SeerrDetailState.Requests ?: return
 		val tab = requests.tab
-		val skip = if (reset) 0 else requests.items.size
+		// Erg: page on what Seerr returned, not on what's shown: resolve() drops requests without
+		// media, which made the offset drift and refetch or skip requests
+		val skip = if (reset) 0 else requests.fetched
 		val userId = seerr.signedInUser.value?.id
 		val page = try {
 			seerr.requests(filter = tab.filter, take = REQUESTS_PAGE, skip = skip, requestedBy = if (tab.mineOnly) userId else null)
@@ -491,15 +495,22 @@ class SeerrDiscoverViewModel(
 			return
 		}
 		val items = resolve(page.results)
+		var addedNothing = false
 		updateEntry(id) { state ->
 			// The tab may have changed while this page loaded
 			if (state !is SeerrDetailState.Requests || state.tab != tab) return@updateEntry state
+			val merged = (if (reset) items else state.items + items).distinctBy { it.request.id }
+			val hasMore = page.pageInfo.page < page.pageInfo.pages && page.results.isNotEmpty()
+			addedNothing = hasMore && merged.size == state.items.size && !reset
 			state.copy(
-				items = (if (reset) items else state.items + items).distinctBy { it.request.id },
-				hasMore = page.pageInfo.page < page.pageInfo.pages,
-				loading = false,
+				items = merged,
+				hasMore = hasMore,
+				loading = addedNothing,
+				fetched = (if (reset) 0 else state.fetched) + page.results.size,
 			)
 		}
+		// The list only asks for more when it grows, so a page that showed nothing new would stall it
+		if (addedNothing) loadRequestsPage(id, reset = false)
 	}
 
 	/** Approves or declines a request (request managers only). */
