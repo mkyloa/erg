@@ -1374,10 +1374,10 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         FullDetailsFragmentHelperKt.getItem(this, mBaseItem.getId(), updatedItem -> {
             if (updatedItem != null) {
                 mBaseItem = updatedItem;
-                // Refresh the UI with updated item information
-                if (mDorPresenter != null && mDetailsOverviewRow != null) {
-                    mDorPresenter.getViewHolder().setItem(mDetailsOverviewRow);
-                }
+                // Refresh the UI with updated item information (e.g. a downloaded subtitle).
+                // Erg: the row kept the old item, and the holder is null once the row is unbound.
+                if (mDetailsOverviewRow != null) mDetailsOverviewRow.setItem(updatedItem);
+                rebindActions();
             }
             return null;
         });

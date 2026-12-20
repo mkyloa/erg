@@ -7,7 +7,7 @@ import org.jellyfin.androidtv.data.model.InfoItem
 import org.jellyfin.sdk.model.api.BaseItemDto
 
 class MyDetailsOverviewRow @JvmOverloads constructor(
-	val item: BaseItemDto,
+	var item: BaseItemDto,
 	var imageDrawable: String? = null,
 	var summary: String? = null,
 	var infoItem1: InfoItem? = null,
