@@ -95,8 +95,14 @@ class BackgroundService(
 		if (_blockAllBackgrounds.value) return
 
 		// Check if item is set and backgrounds are enabled
-		if (userPreferences[UserPreferences.backdropBehavior] == BackdropBehavior.DISABLED || _preventLoginBackgroundOverride.value)
-			return clearBackgrounds()
+		if (userPreferences[UserPreferences.backdropBehavior] == BackdropBehavior.DISABLED || _preventLoginBackgroundOverride.value) {
+			// Erg: clearBackgrounds() also lifts the login screen's guard, so the server's next update
+			// (it emits more than once) put the splash back; keep the guard until the screen lifts it
+			val keepGuard = _preventLoginBackgroundOverride.value
+			clearBackgrounds()
+			_preventLoginBackgroundOverride.value = keepGuard
+			return
+		}
 
 		// Check if splashscreen is enabled in (cached) branding options
 		if (!server.splashscreenEnabled)
