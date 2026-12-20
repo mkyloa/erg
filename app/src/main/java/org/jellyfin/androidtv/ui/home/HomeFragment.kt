@@ -211,6 +211,23 @@ class HomeFragment : Fragment() {
 
         if (!useClassicLayout) setupHeroCollapse()
 
+        // Erg: Back from deep in the rows first returns to the top; from the top it leaves as before.
+        // Tied to the view, which goes away when another screen replaces home.
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, object : androidx.activity.OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val rowsId = _modernBinding?.contentView?.id ?: _classicBinding?.contentView?.id
+                val rows = rowsId?.let { childFragmentManager.findFragmentById(it) as? HomeRowsFragment }
+                if (rows != null && rows.selectedPosition > 0) {
+                    scrollHomeToTop()
+                    rows.view?.requestFocus()
+                    return
+                }
+                isEnabled = false
+                requireActivity().onBackPressedDispatcher.onBackPressed()
+                isEnabled = true
+            }
+        })
+
         // Erg: settings open as an overlay on top of home, so home is never paused or resumed
         // around them. Apply what may have changed there (pinned rows, carousel options) on close.
         viewLifecycleOwner.lifecycleScope.launch {
