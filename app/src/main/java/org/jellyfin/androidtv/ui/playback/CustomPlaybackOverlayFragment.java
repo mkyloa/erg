@@ -50,6 +50,7 @@ import org.jellyfin.androidtv.ui.ObservableHorizontalScrollView;
 import org.jellyfin.androidtv.ui.ObservableScrollView;
 import org.jellyfin.androidtv.ui.ProgramGridCell;
 import org.jellyfin.androidtv.ui.ScrollViewListener;
+import org.jellyfin.androidtv.ui.itemhandling.BaseRowItem;
 import org.jellyfin.androidtv.ui.itemhandling.ChapterItemInfoBaseRowItem;
 import org.jellyfin.androidtv.ui.itemhandling.ItemRowAdapter;
 import org.jellyfin.androidtv.ui.livetv.LiveTvGuide;
@@ -1192,13 +1193,15 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         mHandler.postDelayed(() -> {
             if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) return;
 
-            int ndx = getCurrentEpisodeIndex(playbackControllerContainer.getValue().getPlaybackController().getCurrentlyPlayingItem());
-            if (ndx > 0) {
-                mPopupRowPresenter.setPosition(ndx);
+            if (mCurrentEpisodeIndex > 0) {
+                mPopupRowPresenter.setPosition(mCurrentEpisodeIndex);
             }
             mPopupPanelVisible = true;
         }, 500);
     }
+
+    // Erg: position of the playing episode in the episode selector, once its row has loaded
+    private int mCurrentEpisodeIndex = 0;
 
     private int getCurrentChapterIndex(BaseItemDto item, long pos) {
         int ndx = 0;
@@ -1211,23 +1214,6 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
             }
         }
         return ndx - 1;
-    }
-
-    private int getCurrentEpisodeIndex(BaseItemDto currentEpisode) {
-        if (currentEpisode == null || currentEpisode.getSeasonId() == null) return 0;
-
-        UUID seasonId = currentEpisode.getSeasonId();
-        List<BaseItemDto> seasonEpisodes = getSeasonEpisodes(seasonId);
-
-        if (seasonEpisodes == null) return 0;
-
-        for (int i = 0; i < seasonEpisodes.size(); i++) {
-            BaseItemDto episode = seasonEpisodes.get(i);
-            if (episode.getId().equals(currentEpisode.getId())) {
-                return i;
-            }
-        }
-        return 0;
     }
 
     public void toggleRecording(BaseItemDto item) {
@@ -1374,6 +1360,25 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         );
 
         ItemRowAdapter episodeAdapter = new ItemRowAdapter(requireContext(), episodesRequest, 100, false, new CardPresenter(true, 110), new MutableObjectAdapter<Row>());
+        // Erg: select the playing episode once the row has loaded (it always started on the first)
+        mCurrentEpisodeIndex = 0;
+        UUID currentId = currentEpisode.getId();
+        episodeAdapter.setRetrieveFinishedListener(new EmptyResponse(getLifecycle()) {
+            @Override
+            public void onResponse() {
+                if (!isActive()) return;
+                for (int i = 0; i < episodeAdapter.size(); i++) {
+                    Object row = episodeAdapter.get(i);
+                    if (row instanceof BaseRowItem && ((BaseRowItem) row).getBaseItem() != null
+                            && currentId.equals(((BaseRowItem) row).getBaseItem().getId())) {
+                        mCurrentEpisodeIndex = i;
+                        // Already shown: move to it now; otherwise the delayed show does it
+                        if (mPopupPanelVisible && i > 0) mPopupRowPresenter.setPosition(i);
+                        break;
+                    }
+                }
+            }
+        });
         episodeAdapter.Retrieve();
         if (mChapterRow != null) mPopupRowAdapter.remove(mChapterRow);
         mChapterRow = new ListRow(new HeaderItem(requireContext().getString(R.string.lbl_episodes)), episodeAdapter);
@@ -1410,11 +1415,6 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         }
 
         playbackHelper.getValue().retrieveAndPlay(episodeId, false, requireContext());
-    }
-
-    private List<BaseItemDto> getSeasonEpisodes(UUID seasonId) {
-        // Let ItemRowAdapter handle the API call - this method is just for validation
-        return null;
     }
 
     public void closePlayer() {
