@@ -209,9 +209,20 @@ class MyDetailsOverviewRowPresenter(
 		private fun bindResolution(row: MyDetailsOverviewRow) {
 		}
 
+		private var buttonsRow: MyDetailsOverviewRow? = null
+
 		private fun bindButtons(row: MyDetailsOverviewRow) {
+			// Erg: keep the focused button on a rebind (Seerr lookup, subtitle download, versions);
+			// always jumping to the first button pulled focus back up from the rows below
+			val focusedButton = binding.fdButtonRow.findFocus()
+				?.let { focused -> row.actions.firstOrNull { it === focused || it.findFocus() === focused } }
+			val takeFocus = buttonsRow !== row || focusedButton != null
+			buttonsRow = row
+
 			binding.fdButtonRow.removeAllViews()
-			val visibleButtons = row.actions.filter { it.isVisible }
+			// Erg: add every button, hidden ones too. Visibility changes later (Resume after playback,
+			// More, series timer) then show up without another bind; gone buttons take no space or focus.
+			val buttons = row.actions
 
 			binding.fdButtonRow.apply {
 				descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
@@ -221,13 +232,13 @@ class MyDetailsOverviewRowPresenter(
 				setOnFocusChangeListener { _, hasFocus ->
 					if (hasFocus && findFocus() == null) {
 						post {
-							visibleButtons.firstOrNull()?.requestFocus()
+							buttons.firstOrNull { it.isVisible }?.requestFocus()
 						}
 					}
 				}
 			}
 
-			visibleButtons.forEachIndexed { index, button ->
+			buttons.forEach { button ->
 				(button.parent as? ViewGroup)?.removeView(button)
 
 				if (button.id == View.NO_ID) {
@@ -236,11 +247,9 @@ class MyDetailsOverviewRowPresenter(
 
 				button.isFocusable = true
 				button.isFocusableInTouchMode = true
-
-				if (index > 0) {
-					button.nextFocusLeftId = visibleButtons[index - 1].id
-					visibleButtons[index - 1].nextFocusRightId = button.id
-				}
+				// Left/right follow the row's order; fixed ids would point at buttons that are now gone
+				button.nextFocusLeftId = View.NO_ID
+				button.nextFocusRightId = View.NO_ID
 
 				val layoutParams = LinearLayout.LayoutParams(
 					LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -254,10 +263,9 @@ class MyDetailsOverviewRowPresenter(
 				binding.fdButtonRow.addView(button)
 			}
 
-			if (visibleButtons.isNotEmpty()) {
-				visibleButtons[0].post {
-					visibleButtons[0].requestFocus()
-				}
+			if (takeFocus) {
+				val target = focusedButton?.takeIf { it.isVisible } ?: buttons.firstOrNull { it.isVisible }
+				target?.post { target.requestFocus() }
 			}
 		}
 	}
