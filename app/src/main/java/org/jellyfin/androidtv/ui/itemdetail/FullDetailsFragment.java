@@ -1138,7 +1138,12 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
 
         }
 
-        if (BaseItemExtensionsKt.canPlay(mBaseItem) && mBaseItem.getId() != null) {
+        // Erg: subtitle search only works for a single video (not series, seasons, music or live TV)
+        if (BaseItemExtensionsKt.canPlay(mBaseItem) && mBaseItem.getId() != null
+                && mBaseItem.getMediaType() == MediaType.VIDEO
+                && !Boolean.TRUE.equals(mBaseItem.isFolder())
+                && mBaseItem.getType() != BaseItemKind.TV_CHANNEL
+                && mBaseItem.getType() != BaseItemKind.PROGRAM) {
             DetailButton pluginButton = DetailButton.create(requireContext(),
                     R.drawable.ic_select_subtitle,
                 getString(R.string.pref_subtitles), new View.OnClickListener() {
