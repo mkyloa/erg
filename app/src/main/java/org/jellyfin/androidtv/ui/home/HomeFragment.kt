@@ -72,6 +72,12 @@ class HomeFragment : Fragment() {
     private val carouselViewModel: CarouselViewModel by viewModel()
     private val settingsViewModel: SettingsViewModel by activityViewModel()
 
+    private fun scrollHomeToTop() {
+        val rowsId = _modernBinding?.contentView?.id ?: _classicBinding?.contentView?.id ?: return
+        (childFragmentManager.findFragmentById(rowsId) as? HomeRowsFragment)?.setSelectedPosition(0, true)
+        if (_modernBinding != null) setHeroCollapsed(false)
+    }
+
     private fun onSettingsClosed() {
         carouselViewModel.refreshIfSettingsChanged()
         val rowsId = _modernBinding?.contentView?.id ?: _classicBinding?.contentView?.id ?: return
@@ -253,9 +259,9 @@ class HomeFragment : Fragment() {
         navigationRepository.navigate(Destinations.liveTvGuide)
     }
 }
-            val libraryAction = {
-                navigationRepository.navigate(Destinations.home)
-            }
+            // Erg: this toolbar only lives on home; navigating to home again pushed another home
+            // screen onto the back stack. Scroll back to the top instead.
+            val libraryAction = { scrollHomeToTop() }
 
             val favoritesAction = {
                 navigationRepository.navigate(Destinations.favorites)
