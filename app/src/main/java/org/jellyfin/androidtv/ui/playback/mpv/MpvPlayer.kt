@@ -80,7 +80,14 @@ class MpvPlayer(
 	private var surfaceReady = false
 	private var pendingLoad: (() -> Unit)? = null
 	private var fileLoaded = false
-	private var released = false
+	@Volatile private var released = false
+
+	// Erg: external subtitles are added off the main thread (see onFileLoaded). The lock keeps
+	// release() from destroying mpv while a sub-add is running; loadGeneration (main thread only)
+	// drops the result of a load that was replaced in the meantime.
+	private val subtitleLoader = java.util.concurrent.Executors.newSingleThreadExecutor()
+	private val nativeLock = java.util.concurrent.locks.ReentrantLock()
+	private var loadGeneration = 0
 
 	private var paused = true
 	private var pausedForCache = false
@@ -240,6 +247,7 @@ class MpvPlayer(
 		// and fired in the next episode. The old duration also showed until the new one arrived.
 		positionCallbacks.clear()
 		val load = {
+			loadGeneration++
 			fileLoaded = false
 			durationMs = 0L
 			cacheEndMs = 0L
@@ -263,19 +271,41 @@ class MpvPlayer(
 		fileLoaded = true
 		mpv.setPropertyString("start", "none")
 
-		// Add external subtitles without selecting them ("auto" would pick one)
-		// TODO(erg): sub-add blocks this (main) thread until mpv has fetched each file, with mpv's
-		//  30 s network timeout, so many external subtitles on a slow server can freeze the UI (ANR).
-		//  libmpv 1.1.0 (dev.jdtech.mpv) has no async command, and running these on another thread
-		//  risks native calls after release() destroys the handle. Fix with command_async in a newer
-		//  binding, or by making release() wait for a background sub-add loop.
-		for (subtitle in externalSubtitles) {
-			val args = mutableListOf("sub-add", subtitle.url, "auto")
-			args += subtitle.title ?: subtitle.language ?: "External"
-			subtitle.language?.let { args += it }
-			mpv.command(args.toTypedArray())
+		val subtitles = externalSubtitles
+		if (subtitles.isEmpty()) {
+			finishFileLoaded()
+			return
 		}
 
+		// Erg: sub-add blocks until mpv has fetched the file (up to the 30 s network timeout each),
+		// which froze the UI when run here. Add them on a background thread, holding the file paused
+		// so track selection (and the controller's onPrepared) only run once they're all there.
+		val generation = loadGeneration
+		mpv.setPropertyBoolean("pause", true)
+		subtitleLoader.execute {
+			for (subtitle in subtitles) {
+				// Add without selecting ("auto" would pick one)
+				val args = mutableListOf("sub-add", subtitle.url, "auto")
+				args += subtitle.title ?: subtitle.language ?: "External"
+				subtitle.language?.let { args += it }
+				nativeLock.lock()
+				try {
+					if (released) return@execute
+					runCatching { mpv.command(args.toTypedArray()) }
+						.onFailure { Timber.w(it, "Could not add external subtitle %s", subtitle.url) }
+				} finally {
+					nativeLock.unlock()
+				}
+			}
+			post {
+				if (generation != loadGeneration) return@post
+				mpv.setPropertyBoolean("pause", false)
+				finishFileLoaded()
+			}
+		}
+	}
+
+	private fun finishFileLoaded() {
 		initialAudioIndex?.let { selectAudio(it) }
 		when (val sub = initialSubtitleIndex) {
 			null -> Unit
@@ -508,10 +538,35 @@ class MpvPlayer(
 		positionCallbacks.clear()
 		mainHandler.removeCallbacksAndMessages(null)
 		surfaceView.holder.removeCallback(this)
-		runCatching {
-			mpv.removeObserver(this)
-			mpv.destroy()
-		}.onFailure { Timber.w(it, "mpv release failed") }
+		runCatching { mpv.removeObserver(this) }.onFailure { Timber.w(it, "mpv release failed") }
+		val destroy = {
+			runCatching { mpv.destroy() }.onFailure { Timber.w(it, "mpv release failed") }
+			Unit
+		}
+		if (nativeLock.tryLock()) {
+			// Usual case: no subtitle being added, so destroy right away as before
+			try {
+				destroy()
+			} finally {
+				nativeLock.unlock()
+			}
+		} else {
+			// A sub-add is still fetching: don't wait for it here. Let go of the surface now (it's
+			// about to be removed) and destroy mpv once the sub-add returns; no more get started.
+			runCatching {
+				mpv.setPropertyString("vo", "null")
+				mpv.detachSurface()
+			}.onFailure { Timber.w(it, "mpv surface detach failed") }
+			subtitleLoader.execute {
+				nativeLock.lock()
+				try {
+					destroy()
+				} finally {
+					nativeLock.unlock()
+				}
+			}
+		}
+		subtitleLoader.shutdown()
 		(surfaceView.parent as? ViewGroup)?.removeView(surfaceView)
 	}
 }
