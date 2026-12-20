@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- Gruvbox dark, as in Erg (colors_gruvbox.xml) -->
+	<style name="Theme.ErgRemote" parent="android:Theme.Material.NoActionBar">
+		<item name="android:windowBackground">#282828</item>
+		<item name="android:statusBarColor">#282828</item>
+		<item name="android:navigationBarColor">#282828</item>
+	</style>
+</resources>
