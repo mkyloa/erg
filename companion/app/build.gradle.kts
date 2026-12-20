@@ -61,4 +61,6 @@ dependencies {
 	implementation(libs.coil.network.okhttp)
 
 	coreLibraryDesugaring(libs.android.desugar)
+
+	testImplementation(libs.junit)
 }
