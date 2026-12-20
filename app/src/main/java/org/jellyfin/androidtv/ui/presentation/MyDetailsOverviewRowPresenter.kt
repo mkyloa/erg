@@ -119,8 +119,9 @@ class MyDetailsOverviewRowPresenter(
 
 		private fun bindInfo(row: MyDetailsOverviewRow) {
 			binding.fdMainInfoRow.removeAllViews()
+			// Erg: describe the version that's selected, not always the first one
 			val resolutionText = MediaLabelFormatter.format(
-				row.item.mediaSources?.firstOrNull()
+				row.item.mediaSources?.let { it.getOrNull(row.selectedMediaSourceIndex) ?: it.firstOrNull() }
 			)
 
 			if (!resolutionText.isNullOrEmpty()) {
