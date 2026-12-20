@@ -436,9 +436,9 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             mDetailsOverviewRow = new MyDetailsOverviewRow(item);
 
             // Erg: the poster goes in the picture frame; the logo replaces the text title.
-            // An episode keeps its own name as text instead of falling back to the series logo.
+            // Episodes and seasons keep their own name as text instead of falling back to the series logo.
             String primaryImageUrl = imageHelper.getValue().getPrimaryImageUrl(mBaseItem, false, null, posterHeight);
-            if (item.getType() != BaseItemKind.EPISODE) {
+            if (item.getType() != BaseItemKind.EPISODE && item.getType() != BaseItemKind.SEASON) {
                 mDetailsOverviewRow.setLogoUrl(imageHelper.getValue().getLogoImageUrl(mBaseItem, 800));
             }
 

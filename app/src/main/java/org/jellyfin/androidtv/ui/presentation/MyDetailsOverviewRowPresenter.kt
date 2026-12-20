@@ -101,8 +101,16 @@ class MyDetailsOverviewRowPresenter(
 				binding.fdTitle.isVisible = false
 				binding.fdLogo.contentDescription = row.item.name
 				binding.fdLogo.isVisible = true
-				binding.fdLogo.load(logoUrl, null, null, 1.0, 32)
+				binding.fdLogo.tag = logoUrl
+				// Erg: if the logo can't be loaded, show the text title instead of nothing
+				binding.fdLogo.load(logoUrl, null, null, 1.0, 32) {
+					if (binding.fdLogo.tag == logoUrl) {
+						binding.fdLogo.isVisible = false
+						binding.fdTitle.isVisible = true
+					}
+				}
 			} else {
+				binding.fdLogo.tag = null
 				binding.fdLogo.isVisible = false
 				binding.fdLogo.setImageDrawable(null)
 				binding.fdTitle.isVisible = true

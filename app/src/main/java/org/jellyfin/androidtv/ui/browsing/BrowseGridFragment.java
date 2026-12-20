@@ -292,7 +292,8 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
      * in the layout, invisible, so the logo takes its exact space and nothing below it moves.
      */
     private void showLogoOrTitle(BaseRowItem item, String title) {
-        String logoUrl = imageHelper.getValue().getLogoImageUrl(item.getBaseItem(), 800);
+        // Episodes and seasons keep their own text name rather than repeating the series logo
+        String logoUrl = ItemLogos.usesOwnName(item.getBaseItem()) ? null : imageHelper.getValue().getLogoImageUrl(item.getBaseItem(), 800);
         if (logoUrl == null) {
             showTitle(title);
             return;
@@ -302,10 +303,15 @@ public class BrowseGridFragment extends Fragment implements View.OnKeyListener {
         binding.title.setVisibility(View.INVISIBLE);
         binding.logo.setContentDescription(title);
         binding.logo.setVisibility(View.VISIBLE);
-        binding.logo.load(logoUrl, null, null, 1.0, 32);
+        binding.logo.setTag(logoUrl);
+        // If the logo can't be loaded, show the text title instead of nothing
+        binding.logo.load(logoUrl, null, null, 1.0, 32, () -> {
+            if (binding != null && logoUrl.equals(binding.logo.getTag())) showTitle(title);
+        });
     }
 
     private void showTitle(String title) {
+        binding.logo.setTag(null);
         binding.logo.setVisibility(View.GONE);
         binding.logo.setImageDrawable(null);
         binding.title.setText(title);

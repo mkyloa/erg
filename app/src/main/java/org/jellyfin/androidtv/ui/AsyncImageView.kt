@@ -59,14 +59,17 @@ class AsyncImageView @JvmOverloads constructor(
 	/**
 	 * Load an image from the network using [url]. When the [url] is null or returns a bad response
 	 * the [placeholder] is shown. A [blurHash] is shown while loading the image. An aspect ratio is
-	 * required when using a BlurHash or the sizing will be incorrect.
+	 * required when using a BlurHash or the sizing will be incorrect. [onError] runs on the main
+	 * thread when [url] fails to load.
 	 */
+	@JvmOverloads
 	fun load(
 		url: String? = null,
 		blurHash: String? = null,
 		placeholder: Drawable? = null,
 		aspectRatio: Double = 1.0,
 		blurHashResolution: Int = 32,
+		onError: Runnable? = null,
 	) = doOnAttach {
 		// Cancel the previous load if still running
 		loadJob?.cancel()
@@ -103,6 +106,7 @@ class AsyncImageView @JvmOverloads constructor(
 					placeholder(placeholderOrBlurHash?.asImage())
 					if (circleCrop) transformations(CircleCropTransformation())
 					error(placeholder?.asImage())
+					if (onError != null) listener(onError = { _, _ -> onError.run() })
 				}.build()
 			}
 
