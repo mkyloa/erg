@@ -75,8 +75,33 @@
             android:textColor="?attr/textColorPrimary"
             android:textSize="16sp"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/item_logo"
+            app:layout_constraintTop_toBottomOf="@id/item_title_barrier"
             tools:text="Subtitle" />
+
+        <!-- Erg: shown in place of the logo when the item (or its series) has none -->
+        <TextView
+            android:id="@+id/item_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="7dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/roboto_bold"
+            android:maxLines="2"
+            android:textColor="?attr/textColorPrimary"
+            android:textSize="28sp"
+            android:visibility="gone"
+            app:layout_constraintEnd_toStartOf="@+id/guideline_center"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:text="Title" />
+
+        <androidx.constraintlayout.widget.Barrier
+            android:id="@+id/item_title_barrier"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:barrierAllowsGoneWidgets="false"
+            app:barrierDirection="bottom"
+            app:constraint_referenced_ids="item_logo,item_title" />
 
         <org.jellyfin.androidtv.ui.AsyncImageView
             android:id="@+id/item_logo"

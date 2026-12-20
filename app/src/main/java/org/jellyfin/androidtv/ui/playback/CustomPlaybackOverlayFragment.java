@@ -1319,13 +1319,27 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
                 binding.itemDescription.setVisibility(View.GONE);
             }
             // Update the logo
+            // Erg: the title (the series' name for an episode) shows when there is no logo or it
+            // fails to load; otherwise an item without a logo had no name on screen
+            String title = current.getType() == BaseItemKind.EPISODE && current.getSeriesName() != null
+                    ? current.getSeriesName() : current.getName();
+            binding.itemTitle.setText(title);
             String imageUrl = imageHelper.getValue().getLogoImageUrl(current, 440);
             if (imageUrl != null) {
+                binding.itemTitle.setVisibility(View.GONE);
                 binding.itemLogo.setVisibility(View.VISIBLE);
-                binding.itemLogo.setContentDescription(current.getName());
-                binding.itemLogo.load(imageUrl, null, null, 1.0, 0);
+                binding.itemLogo.setContentDescription(title);
+                binding.itemLogo.setTag(imageUrl);
+                binding.itemLogo.load(imageUrl, null, null, 1.0, 0, () -> {
+                    if (binding != null && imageUrl.equals(binding.itemLogo.getTag())) {
+                        binding.itemLogo.setVisibility(View.GONE);
+                        binding.itemTitle.setVisibility(View.VISIBLE);
+                    }
+                });
             } else {
+                binding.itemLogo.setTag(null);
                 binding.itemLogo.setVisibility(View.GONE);
+                binding.itemTitle.setVisibility(View.VISIBLE);
             }
 
             if (playbackControllerContainer.getValue().getPlaybackController().isLiveTv()) {
