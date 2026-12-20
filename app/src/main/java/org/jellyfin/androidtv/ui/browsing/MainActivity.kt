@@ -40,6 +40,7 @@ class MainActivity : FragmentActivity() {
 	private val navigationRepository by inject<NavigationRepository>()
 	private val sessionRepository by inject<SessionRepository>()
 	private val userRepository by inject<UserRepository>()
+	private val ergUpdater by inject<org.jellyfin.androidtv.update.ErgUpdater>()
 	private val interactionTrackerViewModel by viewModel<InteractionTrackerViewModel>()
 	private val workManager by inject<WorkManager>()
 
@@ -92,6 +93,9 @@ class MainActivity : FragmentActivity() {
 		applyTheme()
 
 		interactionTrackerViewModel.activityPaused = false
+
+		// Erg: an update confirmation that came in while Erg was in the background
+		ergUpdater.showPendingConfirmation(this)
 	}
 
 	private fun validateAuthentication(): Boolean {

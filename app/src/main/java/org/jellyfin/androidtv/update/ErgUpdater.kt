@@ -1,5 +1,6 @@
 package org.jellyfin.androidtv.update
 
+import android.app.Activity
 import android.app.PendingIntent
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
@@ -10,6 +11,8 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.edit
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -190,7 +193,30 @@ class ErgUpdater(private val context: Context) {
 	}
 
 	/** The installer's verdict, from [UpdateInstallReceiver]; without it the state stays "Installing". */
+	// Erg: Android 10+ silently blocks starting the installer's confirmation from the background,
+	// which left the state on "Installing" for good. Hold it and show it when Erg is back in front.
+	@Volatile private var pendingConfirmation: Intent? = null
+
+	internal fun onConfirmationNeeded(context: Context, confirm: Intent) {
+		val foreground = ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+		if (foreground) {
+			runCatching { context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+				.onFailure { Timber.w(it, "Could not show the install confirmation") }
+		} else {
+			pendingConfirmation = confirm
+		}
+	}
+
+	/** Shows an install confirmation that arrived while Erg was in the background. */
+	fun showPendingConfirmation(activity: Activity) {
+		val confirm = pendingConfirmation ?: return
+		pendingConfirmation = null
+		runCatching { activity.startActivity(confirm) }
+			.onFailure { Timber.w(it, "Could not show the install confirmation") }
+	}
+
 	internal fun onInstallResult(status: Int, message: String?) {
+		pendingConfirmation = null
 		val release = (_state.value as? State.Installing)?.release
 		_state.value = when (status) {
 			PackageInstaller.STATUS_SUCCESS -> State.Idle
@@ -361,7 +387,7 @@ class UpdateInstallReceiver : BroadcastReceiver(), KoinComponent {
 				val confirm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 					intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
 				} else intent.getParcelableExtra(Intent.EXTRA_INTENT)
-				confirm?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.let(context::startActivity)
+				confirm?.let { updater.onConfirmationNeeded(context, it) }
 			}
 			else -> {
 				val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
