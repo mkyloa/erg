@@ -1401,10 +1401,16 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
 
     private void switchToEpisode(UUID episodeId) {
         PlaybackController controller = playbackControllerContainer.getValue().getPlaybackController();
+        // Erg: picking the episode that is already playing just closes the selector
+        BaseItemDto current = controller != null ? controller.getCurrentlyPlayingItem() : null;
+        if (current != null && episodeId.equals(current.getId())) return;
         List<BaseItemDto> items = controller != null ? controller.mItems : null;
         if (items != null) {
             for (int i = 0; i < items.size(); i++) {
                 if (items.get(i).getId().equals(episodeId)) {
+                    // Neighbours go through next/prev, which also reset the error count and spinner
+                    if (i == controller.mCurrentIndex + 1) { controller.next(); return; }
+                    if (i == controller.mCurrentIndex - 1) { controller.prev(); return; }
                     controller.stop();
                     controller.mCurrentIndex = i;
                     videoQueueManager.getValue().setCurrentMediaPosition(i);
