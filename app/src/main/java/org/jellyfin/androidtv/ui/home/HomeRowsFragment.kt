@@ -314,6 +314,12 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 		pinnedHomeRows = added
 	}
 
+	/** Rebuilds the pinned rows when the pins changed since they were built (e.g. in settings). */
+	fun reloadPinnedRowsIfChanged() {
+		val pins = userSettingPreferences[userSettingPreferences.pinnedRows]
+		if (builtPins != null && pins != builtPins) reloadPinnedRows(pins)
+	}
+
 	override fun onResume() {
 		super.onResume()
 
@@ -325,8 +331,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 		}
 
 		if (!justLoaded) {
-			val pins = userSettingPreferences[userSettingPreferences.pinnedRows]
-			if (builtPins != null && pins != builtPins) reloadPinnedRows(pins)
+			reloadPinnedRowsIfChanged()
 			refreshCurrentItem()
 			refreshRows()
 		} else {

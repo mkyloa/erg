@@ -62,6 +62,7 @@ import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.liveTvApi
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.koin.android.ext.android.inject
+import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import java.util.UUID
 
@@ -69,6 +70,13 @@ class HomeFragment : Fragment() {
     private val api: ApiClient by inject()
     private val imageHelper: ImageHelper by inject()
     private val carouselViewModel: CarouselViewModel by viewModel()
+    private val settingsViewModel: SettingsViewModel by activityViewModel()
+
+    private fun onSettingsClosed() {
+        carouselViewModel.refreshIfSettingsChanged()
+        val rowsId = _modernBinding?.contentView?.id ?: _classicBinding?.contentView?.id ?: return
+        (childFragmentManager.findFragmentById(rowsId) as? HomeRowsFragment)?.reloadPinnedRowsIfChanged()
+    }
     private var _modernBinding: FragmentHomeBinding? = null
     private var _classicBinding: FragmentHomeClassicBinding? = null
     private val modernBinding get() = _modernBinding!!
@@ -195,6 +203,16 @@ class HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         if (!useClassicLayout) setupHeroCollapse()
+
+        // Erg: settings open as an overlay on top of home, so home is never paused or resumed
+        // around them. Apply what may have changed there (pinned rows, carousel options) on close.
+        viewLifecycleOwner.lifecycleScope.launch {
+            var wasVisible = false
+            settingsViewModel.visible.collect { visible ->
+                if (wasVisible && !visible) onSettingsClosed()
+                wasVisible = visible
+            }
+        }
 
         view.isFocusableInTouchMode = false
         view.isClickable = false
