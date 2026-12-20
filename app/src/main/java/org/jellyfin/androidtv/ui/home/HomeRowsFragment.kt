@@ -96,7 +96,10 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 	// Erg: the pinned rows on screen and the setting they were built from, so pin changes show up on return
 	private var builtPins: String? = null
 	private var pinnedHomeRows: List<Row> = emptyList()
-	private var firstCuratedRow: Row? = null
+	// Erg: where pinned rows go when they are rebuilt: before the first curated row, else after the
+	// last row above them. Any of these can remove itself once it loads empty, so keep them all.
+	private var addedCuratedRows: List<Row> = emptyList()
+	private var rowsAbovePinned: List<Row> = emptyList()
 	// Special rows
 	private val notificationsRow by lazy { NotificationsHomeFragmentRow(lifecycleScope, notificationsRepository) }
 	private val nowPlaying by lazy { HomeFragmentNowPlayingRow(lifecycleScope, playbackManager, mediaManager) }
@@ -217,6 +220,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 					}
 				}
 				val beforePinned = rowsAdapter.size()
+				rowsAbovePinned = (0 until beforePinned).mapNotNull { rowsAdapter.get(it) }
 				pinned.forEach { row ->
 					runCatching { row.addToRowsAdapter(requireContext(), cardPresenter, rowsAdapter) }
 						.onFailure { Timber.e(it, "Error adding pinned row") }
@@ -229,7 +233,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 						.onFailure { Timber.e(it, "Error adding curated row") }
 				}
 
-				firstCuratedRow = rowsAdapter.get(beforeCurated)
+				addedCuratedRows = (beforeCurated until rowsAdapter.size()).mapNotNull { rowsAdapter.get(it) }
 
 				// Wire up Live TV sibling rows so the On Now row removes the buttons row when empty
 				for (i in 0 until rowsAdapter.size()) {
@@ -298,8 +302,9 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 		val anchor = pinnedHomeRows.firstNotNullOfOrNull { row -> rowsAdapter.indexOf(row).takeIf { it >= 0 } }
 		pinnedHomeRows.forEach { rowsAdapter.remove(it) }
 		val insertAt = anchor
-			?: firstCuratedRow?.let { row -> rowsAdapter.indexOf(row).takeIf { it >= 0 } }
-			?: rowsAdapter.size()
+			?: addedCuratedRows.firstNotNullOfOrNull { row -> rowsAdapter.indexOf(row).takeIf { it >= 0 } }
+			?: rowsAbovePinned.lastOrNull { rowsAdapter.indexOf(it) >= 0 }?.let { rowsAdapter.indexOf(it) + 1 }
+			?: 0
 
 		// Rows add themselves at the end (their adapters keep a reference to rowsAdapter), then move into place
 		val before = rowsAdapter.size()
