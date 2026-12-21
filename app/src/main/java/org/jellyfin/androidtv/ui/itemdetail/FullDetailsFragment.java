@@ -432,7 +432,8 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
 
             // Figure image size
             Double aspect = imageHelper.getValue().getImageAspectRatio(item, false);
-            posterHeight = aspect > 1 ? Utils.convertDpToPixel(requireContext(), 160) : Utils.convertDpToPixel(requireContext(), item.getType() == BaseItemKind.PERSON || item.getType() == BaseItemKind.MUSIC_ARTIST ? 300 : 200);
+            // Erg: portrait posters fill the header's height (300dp); wide images keep 160dp
+            posterHeight = Utils.convertDpToPixel(requireContext(), aspect > 1 ? 160 : 300);
 
             mDetailsOverviewRow = new MyDetailsOverviewRow(item);
 
@@ -1221,9 +1222,18 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
     }
 
     int collapsedOptions = 0;
+    // Erg: how many buttons the row shows before the rest fold into More. Starts at 8 and drops
+    // when the row reports that its buttons reach under the poster (long labels, extra buttons).
+    int buttonBudget = 8;
 
     void showMoreButtonIfNeeded() {
         int visibleOptions = mDetailsOverviewRow.getVisibleActions();
+        mDetailsOverviewRow.setOnButtonsOverflow(() -> {
+            if (buttonBudget > 3 && moreButton != null && isAdded()) {
+                buttonBudget--;
+                showMoreButtonIfNeeded();
+            }
+        });
 
         List<FrameLayout> actionsList = new ArrayList<>();
         // added in order of priority (should match res/menu/menu_details_more.xml)
@@ -1245,7 +1255,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
 
         collapsedOptions = 0;
         for (FrameLayout action : actionsList) {
-            if (visibleOptions - (ViewKt.isVisible(action) ? 1 : 0) + (!ViewKt.isVisible(moreButton) && collapsedOptions > 0 ? 1 : 0) < 8) {
+            if (visibleOptions - (ViewKt.isVisible(action) ? 1 : 0) + (!ViewKt.isVisible(moreButton) && collapsedOptions > 0 ? 1 : 0) < buttonBudget) {
                 if (!ViewKt.isVisible(action)) {
                     action.setVisibility(View.VISIBLE);
                     visibleOptions++;

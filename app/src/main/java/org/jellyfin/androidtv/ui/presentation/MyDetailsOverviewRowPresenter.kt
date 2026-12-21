@@ -212,6 +212,33 @@ class MyDetailsOverviewRowPresenter(
 
 		private var buttonsRow: MyDetailsOverviewRow? = null
 
+		// Erg: the button row runs under the poster's column. When the last visible button reaches
+		// the poster, ask for one more button to fold into More; repeats until they fit.
+		private val overflowCheck = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+			val row = binding.fdButtonRow
+			val lastButton = (row.childCount - 1 downTo 0).map(row::getChildAt).firstOrNull { it.isVisible }
+				?: return@OnLayoutChangeListener
+			val poster = binding.mainImage
+			if (!poster.isVisible || poster.width == 0) return@OnLayoutChangeListener
+			val gap = (12 * row.resources.displayMetrics.density).toInt()
+			val limit = binding.frameLayout.left + poster.left - gap
+			// Once per layout pass: both views report the same pass, and the next fold must be
+			// judged on the layout that follows this one
+			if (row.left + lastButton.right > limit && !overflowPending) {
+				overflowPending = true
+				row.post {
+					overflowPending = false
+					buttonsRow?.onButtonsOverflow?.run()
+				}
+			}
+		}
+		private var overflowPending = false
+
+		init {
+			binding.fdButtonRow.addOnLayoutChangeListener(overflowCheck)
+			binding.mainImage.addOnLayoutChangeListener(overflowCheck)
+		}
+
 		private fun bindButtons(row: MyDetailsOverviewRow) {
 			// Erg: keep the focused button on a rebind (Seerr lookup, subtitle download, versions);
 			// always jumping to the first button pulled focus back up from the rows below

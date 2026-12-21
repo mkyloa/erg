@@ -22,6 +22,9 @@ class MyDetailsOverviewRow @JvmOverloads constructor(
 	val actions get() = _actions.toList()
 	val visibleActions get() = _actions.count { it.isVisible }
 
+	/** Erg: called when the visible buttons reach under the poster, so some can fold into More. */
+	var onButtonsOverflow: Runnable? = null
+
 	fun clearActions() = _actions.clear()
 	fun addAction(button: FrameLayout) = _actions.add(button)
 }

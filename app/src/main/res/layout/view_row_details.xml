@@ -11,13 +11,6 @@
         tools:layout_editor_absoluteY="29dp">
 
         <androidx.constraintlayout.widget.Guideline
-            android:id="@+id/guide_top"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            app:layout_constraintGuide_percent="0.35" />
-
-        <androidx.constraintlayout.widget.Guideline
             android:id="@+id/guide_left_end"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -175,14 +168,16 @@
 
         <!-- Erg: the poster sits right-aligned in the space right of the text column. This frame
              was sized for a 16:9 logo (minWidth 320dp), wider than the ~238dp between the guides,
-             so it overflowed the screen and the poster landed at its left edge over the text. -->
+             so it overflowed the screen and the poster landed at its left edge over the text.
+             It starts under the clock and runs down to the bottom of the buttons. -->
         <FrameLayout
             android:id="@+id/frameLayout"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             app:layout_constraintEnd_toEndOf="@id/guide_right_end"
             app:layout_constraintStart_toStartOf="@+id/guide_main_end"
-            app:layout_constraintTop_toTopOf="@+id/guide_top">
+            android:layout_marginTop="60dp"
+            app:layout_constraintTop_toTopOf="parent">
 
             <org.jellyfin.androidtv.ui.AsyncImageView
                 android:id="@+id/mainImage"
