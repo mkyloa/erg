@@ -1,5 +1,6 @@
 package org.jellyfin.androidtv.ui.playback;
 
+import org.jellyfin.androidtv.ui.playback.dovi.DoviFallbackRenderersFactory;
 import org.jellyfin.androidtv.ui.playback.overlay.PlaybackInfoFormat;
 
 import android.app.Activity;
@@ -105,6 +106,9 @@ public class VideoManager {
     /** Set when the mpv engine is selected; ExoPlayer is then not created at all. */
     @Nullable
     private MpvPlayer mMpv;
+    /** Null when mpv is used. */
+    @Nullable
+    private DoviFallbackRenderersFactory mRenderersFactory;
     private Handler mHandler = new Handler();
 
     private long mMetaDuration = -1;
@@ -384,7 +388,8 @@ public class VideoManager {
         ExoPlayer.Builder exoPlayerBuilder = new ExoPlayer.Builder(context);
         // Erg: plays Dolby Vision profile 7 as its HDR10 base layer when the device can't decode it
         boolean doviFallback = org.jellyfin.androidtv.ui.playback.dovi.DoviSupport.useProfile7Fallback(userPreferences);
-        DefaultRenderersFactory defaultRendererFactory = new org.jellyfin.androidtv.ui.playback.dovi.DoviFallbackRenderersFactory(context, doviFallback);
+        DoviFallbackRenderersFactory defaultRendererFactory = new DoviFallbackRenderersFactory(context, doviFallback);
+        mRenderersFactory = defaultRendererFactory;
         defaultRendererFactory.setEnableDecoderFallback(true);
         defaultRendererFactory.setExtensionRendererMode(determineExoPlayerExtensionRendererMode());
 
@@ -651,6 +656,7 @@ public class VideoManager {
 
             // Erg: the controller picks the second subtitle again once the tracks are known
             setSecondSubtitleGroup(null);
+            if (mRenderersFactory != null) mRenderersFactory.setSourceFrameRate(VideoManagerHelperKt.getSourceFrameRate(streamInfo));
             mExoPlayer.setMediaItem(mediaItem);
             mExoPlayer.prepare();
         } catch (IllegalStateException e) {
