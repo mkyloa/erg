@@ -70,6 +70,29 @@ class DestinationFragmentView @JvmOverloads constructor(
 
 	private val history = Stack<HistoryEntry>()
 
+	/**
+	 * Erg: Compose, which hosts this view, can measure it while the window is hidden and only place it
+	 * once the window is back. A screen added in between is placed without ever being measured and
+	 * stays 0x0: leaving the app during playback closes the player in the background, and coming back
+	 * showed a black screen. Measure and place the content again whenever the window returns.
+	 */
+	override fun onWindowVisibilityChanged(visibility: Int) {
+		super.onWindowVisibilityChanged(visibility)
+		if (visibility == VISIBLE) post(::layoutContent)
+	}
+
+	private fun layoutContent() {
+		if (!isAttachedToWindow || width == 0 || height == 0) return
+
+		container.forceLayout()
+		forceLayout()
+		measure(
+			MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+			MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY),
+		)
+		layout(left, top, right, bottom)
+	}
+
 	fun navigate(action: NavigationAction.NavigateFragment) {
 		val entry = HistoryEntry(action.destination.fragment.java, action.destination.arguments)
 

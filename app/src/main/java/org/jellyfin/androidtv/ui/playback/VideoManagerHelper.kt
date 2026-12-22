@@ -4,9 +4,13 @@ import android.media.audiofx.AudioEffect
 import android.media.audiofx.DynamicsProcessing
 import android.media.audiofx.Equalizer
 import androidx.core.net.toUri
+import androidx.media3.common.Format
+import org.jellyfin.androidtv.data.compat.StreamInfo
 import org.jellyfin.androidtv.util.AndroidVersion
+import org.jellyfin.androidtv.util.sdk.compat.getVideoStream
 import org.jellyfin.playback.media3.exoplayer.mapping.getFfmpegSubtitleMimeType
 import org.jellyfin.sdk.model.api.MediaStream
+import org.jellyfin.sdk.model.api.PlayMethod
 import timber.log.Timber
 
 /**
@@ -21,6 +25,16 @@ fun getSubtitleMediaStreamCodec(stream: MediaStream): String {
 	val urlExtensionMediaType = urlSubtitleExtension?.let { getFfmpegSubtitleMimeType(it, "") }?.ifBlank { null }
 
 	return urlExtensionMediaType ?: codecMediaType ?: urlSubtitleExtension ?: codec
+}
+
+/**
+ * Frame rate of the video as the server probed it, or [Format.NO_VALUE] when unknown. Not for transcodes
+ * and interlaced video, where what the decoder puts out can have another rate than the source.
+ */
+fun getSourceFrameRate(streamInfo: StreamInfo): Float {
+	val video = streamInfo.mediaSource?.getVideoStream()
+	if (video == null || video.isInterlaced || streamInfo.playMethod == PlayMethod.TRANSCODE) return Format.NO_VALUE.toFloat()
+	return (video.realFrameRate ?: video.averageFrameRate)?.takeIf { it > 0 } ?: Format.NO_VALUE.toFloat()
 }
 
 private var audioEffect: AudioEffect? = null
