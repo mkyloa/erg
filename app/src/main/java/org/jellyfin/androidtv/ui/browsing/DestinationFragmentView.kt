@@ -139,8 +139,9 @@ class DestinationFragmentView @JvmOverloads constructor(
 			entry.fragment = fragment
 		}
 
-		// Update arguments
-		if (!fragmentManager.isStateSaved) {
+		// Update arguments. Erg: a new fragment always takes them, also when it's opened while the app
+		// is in the background (e.g. an item picked on the launcher), it crashes without.
+		if (!fragment.isStateSaved) {
 			fragment.arguments = entry.arguments
 		}
 

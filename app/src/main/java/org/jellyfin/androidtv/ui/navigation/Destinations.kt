@@ -18,6 +18,7 @@ import org.jellyfin.androidtv.ui.itemdetail.MusicFavoritesListFragment
 import org.jellyfin.androidtv.ui.livetv.LiveTvGuideFragment
 import org.jellyfin.androidtv.ui.playback.AudioNowPlayingFragment
 import org.jellyfin.androidtv.ui.playback.CustomPlaybackOverlayFragment
+import org.jellyfin.androidtv.ui.playback.PlaybackSnapshot
 import org.jellyfin.androidtv.ui.playback.nextup.NextUpFragment
 import org.jellyfin.androidtv.ui.playback.stillwatching.StillWatchingFragment
 import org.jellyfin.androidtv.ui.player.photo.PhotoPlayerFragment
@@ -144,6 +145,11 @@ object Destinations {
 
 	fun videoPlayer(position: Int?) = fragmentDestination<CustomPlaybackOverlayFragment> {
 		putInt("Position", position ?: 0)
+	}
+
+	/** Erg: the video player, continuing from [snapshot]. */
+	fun videoPlayer(snapshot: PlaybackSnapshot) = fragmentDestination<CustomPlaybackOverlayFragment> {
+		putBundle(CustomPlaybackOverlayFragment.ARG_SNAPSHOT, snapshot.toBundle())
 	}
 
 	fun videoPlayerNew(position: Int?) = fragmentDestination<VideoPlayerFragment> {

@@ -3,11 +3,16 @@ package org.jellyfin.androidtv.ui.playback.overlay;
 import static org.koin.java.KoinJavaComponent.inject;
 
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.KeyEvent;
 import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.leanback.app.PlaybackSupportFragment;
+import androidx.leanback.widget.PlaybackSeekDataProvider;
+import androidx.leanback.widget.PlaybackSeekUi;
 
 import org.jellyfin.androidtv.preference.UserPreferences;
 import org.jellyfin.androidtv.preference.UserSettingPreferences;
@@ -21,9 +26,17 @@ import kotlin.Lazy;
 import timber.log.Timber;
 
 public class LeanbackOverlayFragment extends PlaybackSupportFragment {
+    /** Erg: playback continues from the scrubbed position this long after the last move. */
+    private static final long SCRUB_COMMIT_DELAY_MS = 800;
+
     private CustomPlaybackTransportControlGlue playerGlue;
     private VideoPlayerAdapter playerAdapter;
     private boolean shouldShowOverlay = true;
+    private boolean scrubbing = false;
+    private boolean hideAfterScrub = false;
+    private boolean pausedBeforeScrub = false;
+    private final Handler scrubHandler = new Handler(Looper.getMainLooper());
+    private final Runnable commitScrub = this::commitScrub;
     private Lazy<PlaybackControllerContainer> playbackControllerContainer = inject(PlaybackControllerContainer.class);
     private final Lazy<UserSettingPreferences> userSettingPreferences = inject(UserSettingPreferences.class);
     private Lazy<ImageLoader> imageLoader = inject(ImageLoader.class);
@@ -71,6 +84,117 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
     public void hideControlsOverlay(boolean runAnimation) {
         super.hideControlsOverlay(runAnimation);
         playerAdapter.getMasterOverlayFragment().hide();
+    }
+
+    /**
+     * Erg: wraps leanback's seek client so scrubbing ends by itself. Leanback pauses and waits for
+     * OK; here playback also continues once the seek bar hasn't moved for a moment.
+     */
+    @Override
+    public void setPlaybackSeekUiClient(@Nullable PlaybackSeekUi.Client client) {
+        super.setPlaybackSeekUiClient(client == null ? null : new PlaybackSeekUi.Client() {
+            @Override
+            public boolean isSeekEnabled() {
+                return client.isSeekEnabled();
+            }
+
+            @Override
+            public PlaybackSeekDataProvider getPlaybackSeekDataProvider() {
+                return client.getPlaybackSeekDataProvider();
+            }
+
+            @Override
+            public void onSeekStarted() {
+                // The seek bar can lag behind the player, which would swallow part of the first step
+                playerAdapter.updateCurrentPosition();
+                scrubbing = true;
+                pausedBeforeScrub = isPlaybackPaused();
+                client.onSeekStarted();
+                setFading(false);
+            }
+
+            @Override
+            public void onSeekPositionChanged(long pos) {
+                client.onSeekPositionChanged(pos);
+                scrubHandler.removeCallbacks(commitScrub);
+                scrubHandler.postDelayed(commitScrub, SCRUB_COMMIT_DELAY_MS);
+            }
+
+            @Override
+            public void onSeekFinished(boolean cancelled) {
+                scrubHandler.removeCallbacks(commitScrub);
+                scrubbing = false;
+                client.onSeekFinished(cancelled);
+                // Leanback takes a video that is still loading for a paused one and wouldn't resume it
+                if (cancelled && !pausedBeforeScrub && isPlaybackPaused()) playerAdapter.play();
+                // When playback resumes, setControlsOverlayAutoHideEnabled hides the controls instead
+                if (cancelled && pausedBeforeScrub) scrubHandler.post(LeanbackOverlayFragment.this::hideAfterScrub);
+            }
+        });
+    }
+
+    /** Erg: true while the seek bar is being moved and playback hasn't jumped there yet. */
+    public boolean isScrubbing() {
+        return scrubbing;
+    }
+
+    /**
+     * Erg: starts scrubbing with a left/right press made while the controls are hidden.
+     *
+     * @return false when the current media can't be scrubbed
+     */
+    public boolean startScrubbing(@NonNull KeyEvent event) {
+        View seekBar = getSeekBar();
+        if (seekBar == null) return false;
+
+        hideAfterScrub = true;
+        seekBar.requestFocus();
+        seekBar.dispatchKeyEvent(event);
+        if (!scrubbing) hideAfterScrub = false;
+        return scrubbing;
+    }
+
+    /** Erg: true when the user paused, which moving the seek bar doesn't count as. */
+    public boolean isPausedByUser() {
+        return scrubbing ? pausedBeforeScrub : isPlaybackPaused();
+    }
+
+    private boolean isPlaybackPaused() {
+        PlaybackController playbackController = playbackControllerContainer.getValue().getPlaybackController();
+        return playbackController != null && playbackController.isPaused();
+    }
+
+    /** Erg: leaves the controls as they were when scrubbing started with them hidden. */
+    private void hideAfterScrub() {
+        if (!hideAfterScrub || scrubbing) return;
+        hideAfterScrub = false;
+        hideOverlay();
+    }
+
+    @Override
+    public void setControlsOverlayAutoHideEnabled(boolean enabled) {
+        super.setControlsOverlayAutoHideEnabled(enabled);
+        // Leanback shows the controls whenever playback resumes, and once more right after a cancelled
+        // scrub, hence the post
+        if (enabled) scrubHandler.post(this::hideAfterScrub);
+    }
+
+    private void commitScrub() {
+        View seekBar = getSeekBar();
+        // The seek bar confirms the position when OK is released
+        if (scrubbing && seekBar != null) seekBar.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER));
+    }
+
+    @Nullable
+    private View getSeekBar() {
+        View view = getView();
+        return view == null ? null : view.findViewById(androidx.leanback.R.id.playback_progress);
+    }
+
+    @Override
+    public void onDestroyView() {
+        scrubHandler.removeCallbacksAndMessages(null);
+        super.onDestroyView();
     }
 
     public void updateCurrentPosition() {

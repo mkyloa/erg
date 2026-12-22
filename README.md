@@ -36,6 +36,9 @@ Starting from upstream rather than from DUNE means Erg keeps the official app's 
 - Choose the player in **Settings → Playback → Video player**: ExoPlayer (best for HDR and Dolby Vision) or **mpv**, which direct-plays almost any file with full ASS subtitle rendering (Android 8.0+)
 - Dolby Vision profile 7 (UHD Blu-ray rips) plays as HDR10 on devices that can't decode it, instead of transcoding
 - Audio and subtitle choices are remembered per series and per user, matched by language plus forced / SDH / commentary, so the next episode picks the same kind of track
+- Left and right scrub right away, with thumbnails if the server has trickplay images; playback continues by itself when you stop
+- Two subtitles at once: pick a **Second subtitle** in the subtitle menu and it shows at the top of the screen, remembered per series like the first
+- Leave for the TV's home screen mid-video and Erg opens back into it, where you left off
 - YouTube trailers (on details pages and in Seerr) play in Erg, up to 1080p; if YouTube can't be read they open in a YouTube app as before. Turn off in **Settings → Playback → Play trailers in Erg**
 
 **Polish**

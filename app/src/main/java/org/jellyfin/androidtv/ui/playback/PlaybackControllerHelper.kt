@@ -3,6 +3,7 @@ package org.jellyfin.androidtv.ui.playback
 import androidx.annotation.OptIn
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
+import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.Dispatchers
@@ -16,7 +17,9 @@ import org.jellyfin.sdk.api.client.ApiClient
 import org.jellyfin.sdk.api.client.extensions.liveTvApi
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.MediaSegmentDto
+import org.jellyfin.sdk.model.api.MediaStream
 import org.jellyfin.sdk.model.api.MediaStreamType
+import org.jellyfin.sdk.model.api.PlayMethod
 import org.jellyfin.sdk.model.api.SubtitleDeliveryMethod
 import org.koin.android.ext.android.inject
 import org.koin.java.KoinJavaComponent
@@ -68,6 +71,9 @@ fun PlaybackController.setSubtitleIndex(index: Int, force: Boolean = false) {
 
 	// Already using this subtitle index
 	if (mCurrentOptions.subtitleStreamIndex == index && !force) return
+
+	// Erg: the regular subtitle takes over a track that was the second one
+	if (index >= 0 && index == mSecondSubtitleIndex) setSecondSubtitleIndex(-1)
 
 	// Save subtitle language preference for restoration after NextUp screen
 	val videoQueueManager by fragment.inject<VideoQueueManager>()
@@ -134,41 +140,7 @@ fun PlaybackController.setSubtitleIndex(index: Int, force: Boolean = false) {
 			stream.deliveryMethod == SubtitleDeliveryMethod.EXTERNAL ||
 				stream.deliveryMethod == SubtitleDeliveryMethod.EMBED ||
 				stream.deliveryMethod == SubtitleDeliveryMethod.HLS -> {
-				// External subtitles need to be resolved differently
-				val group = if (stream.deliveryMethod == SubtitleDeliveryMethod.EXTERNAL) {
-					mVideoManager.mExoPlayer.currentTracks.groups.firstOrNull { group ->
-						// Verify this is a group with a single format (the subtitles) that is added by us. Because ExoPlayer uses a
-						// MergingMediaSource, each external subtitle format id is prefixed with its source index (normally starting at 1,
-						// increasing for each external subttitle). So we only check the end of the id
-						group.length == 1 && group.getTrackFormat(0).id?.endsWith(":JF_EXTERNAL:$index") == true
-					}
-				} else {
-					// The server does not send a reliable index in all cases, so calculate it manually
-					val localIndex = mediaSource.mediaStreams.orEmpty()
-						.filter { it.type == MediaStreamType.SUBTITLE }
-						.filter {
-							if (stream.deliveryMethod == SubtitleDeliveryMethod.EMBED) {
-								// ExoPlayer exposes every subtitle track of the container, including the ones the server
-								// would burn in (ASS/SSA without libass), so they must be counted to match its track groups
-								!it.isExternal
-							} else {
-								it.deliveryMethod == SubtitleDeliveryMethod.EMBED || it.deliveryMethod == SubtitleDeliveryMethod.HLS
-							}
-						}
-						.indexOf(stream)
-						.takeIf { it != -1 }
-
-					if (localIndex == null) {
-						Timber.w("Failed to find local subtitle index")
-						return setSubtitleIndex(-1)
-					}
-
-					mVideoManager.mExoPlayer.currentTracks.groups
-						.filter { it.type == C.TRACK_TYPE_TEXT }
-						.filterNot { it.length == 1 && it.getTrackFormat(0).id?.endsWith(":JF_EXTERNAL:$index") == true }
-						.getOrNull(localIndex)
-				}?.mediaTrackGroup
-
+				val group = findSubtitleGroup(stream, stream.deliveryMethod)
 				if (group == null) {
 					Timber.w("Failed to find correct subtitle group for method ${stream.deliveryMethod}")
 					return setSubtitleIndex(-1)
@@ -191,6 +163,100 @@ fun PlaybackController.setSubtitleIndex(index: Int, force: Boolean = false) {
 			}
 		}
 	}
+}
+
+/** The ExoPlayer track group playing a subtitle stream, or null when the current media doesn't have it. */
+@OptIn(UnstableApi::class)
+private fun PlaybackController.findSubtitleGroup(stream: MediaStream, deliveryMethod: SubtitleDeliveryMethod?): TrackGroup? {
+	val groups = mVideoManager.mExoPlayer.currentTracks.groups
+
+	// External subtitles need to be resolved differently
+	if (deliveryMethod == SubtitleDeliveryMethod.EXTERNAL) {
+		return groups.firstOrNull { group ->
+			// Verify this is a group with a single format (the subtitles) that is added by us. Because ExoPlayer uses a
+			// MergingMediaSource, each external subtitle format id is prefixed with its source index (normally starting at 1,
+			// increasing for each external subttitle). So we only check the end of the id
+			group.length == 1 && group.getTrackFormat(0).id?.endsWith(":JF_EXTERNAL:${stream.index}") == true
+		}?.mediaTrackGroup
+	}
+
+	// The server does not send a reliable index in all cases, so calculate it manually
+	val localIndex = currentMediaSource?.mediaStreams.orEmpty()
+		.filter { it.type == MediaStreamType.SUBTITLE }
+		.filter {
+			if (deliveryMethod == SubtitleDeliveryMethod.EMBED) {
+				// ExoPlayer exposes every subtitle track of the container, including the ones the server
+				// would burn in (ASS/SSA without libass), so they must be counted to match its track groups
+				!it.isExternal
+			} else {
+				it.deliveryMethod == SubtitleDeliveryMethod.EMBED || it.deliveryMethod == SubtitleDeliveryMethod.HLS
+			}
+		}
+		.indexOf(stream)
+
+	if (localIndex == -1) {
+		Timber.w("Failed to find local subtitle index")
+		return null
+	}
+
+	return groups
+		.filter { it.type == C.TRACK_TYPE_TEXT }
+		.filterNot { it.length == 1 && it.getTrackFormat(0).id?.endsWith(":JF_EXTERNAL:${stream.index}") == true }
+		.getOrNull(localIndex)
+		?.mediaTrackGroup
+}
+
+/**
+ * Erg: shows a second subtitle (-1 for none) at the top of the screen, together with the regular one.
+ *
+ * @return false when the current stream doesn't carry that subtitle, e.g. because it was left out of a transcode
+ */
+fun PlaybackController.setSecondSubtitleIndex(index: Int): Boolean {
+	if (fragment == null || currentlyPlayingItem == null || !hasInitializedVideoManager()) return false
+
+	Timber.i("Switching second subtitle from index $mSecondSubtitleIndex to $index")
+	mSecondSubtitleIndex = index
+	if (applySecondSubtitle()) return true
+
+	mSecondSubtitleIndex = -1
+	applySecondSubtitle()
+	return false
+}
+
+/** Erg: selects the current second subtitle in the player, which forgets it with each new stream. */
+@OptIn(UnstableApi::class)
+fun PlaybackController.applySecondSubtitle(): Boolean {
+	val index = mSecondSubtitleIndex
+	if (mVideoManager.isMpv) {
+		return mVideoManager.selectMpvSecondSubtitle(index).also { selected ->
+			if (!selected) {
+				Timber.w("mpv has no track for second subtitle $index")
+				mVideoManager.selectMpvSecondSubtitle(-1)
+			}
+		}
+	}
+
+	if (index < 0) {
+		mVideoManager.setSecondSubtitleGroup(null)
+		return true
+	}
+
+	val stream = currentMediaSource?.mediaStreams?.firstOrNull { it.type == MediaStreamType.SUBTITLE && it.index == index }
+	val group = stream?.let {
+		val deliveryMethod = when (it.deliveryMethod) {
+			SubtitleDeliveryMethod.EXTERNAL,
+			SubtitleDeliveryMethod.EMBED,
+			SubtitleDeliveryMethod.HLS -> it.deliveryMethod
+			// The server would burn this one in, but in the original file the player can read it itself
+			else -> if (!it.isExternal && currentStreamInfo?.playMethod == PlayMethod.DIRECT_PLAY) SubtitleDeliveryMethod.EMBED else null
+		}
+		if (deliveryMethod == null) null else findSubtitleGroup(it, deliveryMethod)
+	}
+	val supported = group != null && mVideoManager.mExoPlayer.currentTracks.groups.any { it.mediaTrackGroup == group && it.isTrackSupported(0) }
+
+	mVideoManager.setSecondSubtitleGroup(if (supported) group else null)
+	if (!supported) Timber.w("Second subtitle $index is not available in this stream")
+	return supported
 }
 
 fun PlaybackController.applyMediaSegments(
@@ -246,6 +312,16 @@ fun PlaybackController.rememberSubtitleChoice(index: Int) {
 	val stream = if (index < 0) null else currentMediaSource?.mediaStreams?.firstOrNull { it.type == MediaStreamType.SUBTITLE && it.index == index }
 	if (index >= 0 && stream == null) return
 	trackMemory.rememberSubtitle(item, stream)
+	// Erg: a track can't be both, see setSubtitleIndex
+	if (index >= 0 && index == mSecondSubtitleIndex) trackMemory.rememberSecondSubtitle(item, null)
+}
+
+/** Erg: remembers the second subtitle the user picked (-1 = none) for this series. */
+fun PlaybackController.rememberSecondSubtitleChoice(index: Int) {
+	val item = currentlyPlayingItem ?: return
+	val trackMemory = KoinJavaComponent.get<TrackMemory>(TrackMemory::class.java)
+	val stream = if (index < 0) null else currentMediaSource?.mediaStreams?.firstOrNull { it.type == MediaStreamType.SUBTITLE && it.index == index }
+	trackMemory.rememberSecondSubtitle(item, stream)
 }
 
 /** Remembers an audio track the user picked for this series. */

@@ -46,6 +46,8 @@ class TrackMemory internal constructor(
 		val subtitle: TrackTraits? = null,
 		/** True when the user turned subtitles off. */
 		val subtitlesOff: Boolean = false,
+		/** The subtitle shown together with [subtitle], null for none. */
+		val secondSubtitle: TrackTraits? = null,
 	)
 
 	sealed interface SubtitlePick {
@@ -89,6 +91,12 @@ class TrackMemory internal constructor(
 		save(item) { it.copy(subtitle = stream?.traits(), subtitlesOff = stream == null) }
 	}
 
+	/** [stream] null means there is no second subtitle. */
+	fun rememberSecondSubtitle(item: BaseItemDto?, stream: MediaStream?) {
+		if (stream != null && stream.type != MediaStreamType.SUBTITLE) return
+		save(item) { it.copy(secondSubtitle = stream?.traits()) }
+	}
+
 	// --- Recall ---------------------------------------------------------------------------
 
 	fun preferredAudioIndex(item: BaseItemDto?, streams: List<MediaStream>?): Int? {
@@ -103,6 +111,12 @@ class TrackMemory internal constructor(
 		val match = bestMatch(wanted, streams.orEmpty().filter { it.type == MediaStreamType.SUBTITLE })
 		// Nothing in that language: fall back to the server's default rather than forcing them off
 		return match?.let { SubtitlePick.Track(it.index) } ?: SubtitlePick.NoPreference
+	}
+
+	/** Index of the remembered second subtitle, or -1. Never [regularIndex], which is already shown. */
+	fun preferredSecondSubtitle(item: BaseItemDto?, streams: List<MediaStream>?, regularIndex: Int?): Int {
+		val wanted = load(item)?.secondSubtitle ?: return -1
+		return bestMatch(wanted, streams.orEmpty().filter { it.type == MediaStreamType.SUBTITLE && it.index != regularIndex })?.index ?: -1
 	}
 
 	companion object {

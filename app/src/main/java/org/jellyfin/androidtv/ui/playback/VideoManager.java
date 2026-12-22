@@ -12,6 +12,7 @@ import android.media.audiofx.Equalizer;
 import android.net.Uri;
 import android.os.Handler;
 import android.util.TypedValue;
+import android.view.ContextThemeWrapper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -32,6 +33,7 @@ import androidx.media3.common.TrackGroup;
 import androidx.media3.common.TrackSelectionOverride;
 import androidx.media3.common.TrackSelectionParameters;
 import androidx.media3.common.Tracks;
+import androidx.media3.common.text.CueGroup;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.HttpDataSource;
@@ -40,14 +42,18 @@ import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.analytics.AnalyticsListener;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
-import androidx.media3.exoplayer.trackselection.DefaultTrackSelector;
+import androidx.media3.exoplayer.text.TextOutput;
 import androidx.media3.exoplayer.util.EventLogger;
 import androidx.media3.extractor.DefaultExtractorsFactory;
+import androidx.media3.extractor.Extractor;
 import androidx.media3.extractor.ExtractorsFactory;
+import androidx.media3.extractor.mkv.MatroskaExtractor;
+import androidx.media3.extractor.text.SubtitleParser;
 import androidx.media3.extractor.ts.TsExtractor;
 import androidx.media3.ui.AspectRatioFrameLayout;
 import androidx.media3.ui.CaptionStyleCompat;
 import androidx.media3.ui.PlayerView;
+import androidx.media3.ui.SubtitleView;
 
 import org.jellyfin.androidtv.R;
 import org.jellyfin.androidtv.data.compat.StreamInfo;
@@ -60,6 +66,12 @@ import org.jellyfin.sdk.api.client.ApiClient;
 import org.jellyfin.sdk.model.api.MediaStream;
 import org.jellyfin.sdk.model.api.MediaStreamType;
 import org.jellyfin.sdk.model.api.SubtitleDeliveryMethod;
+import org.jellyfin.androidtv.ui.playback.subtitle.AssSignParserFactory;
+import org.jellyfin.androidtv.ui.playback.subtitle.PlainAssParserFactory;
+import org.jellyfin.androidtv.ui.playback.subtitle.RegularSubtitleListener;
+import org.jellyfin.androidtv.ui.playback.subtitle.SecondSubtitleCuesKt;
+import org.jellyfin.androidtv.ui.playback.subtitle.SecondSubtitleRenderersFactory;
+import org.jellyfin.androidtv.ui.playback.subtitle.SecondSubtitleTrackSelector;
 import org.koin.java.KoinJavaComponent;
 
 import java.util.ArrayList;
@@ -70,7 +82,7 @@ import java.util.Optional;
 import io.github.peerless2012.ass.media.AssHandler;
 import io.github.peerless2012.ass.media.AssHandlerConfig;
 import io.github.peerless2012.ass.media.factory.AssRenderersFactory;
-import io.github.peerless2012.ass.media.kt.AssPlayerKt;
+import io.github.peerless2012.ass.media.extractor.AssMatroskaExtractor;
 import io.github.peerless2012.ass.media.parser.AssSubtitleParserFactory;
 import io.github.peerless2012.ass.media.type.AssRenderType;
 import io.github.peerless2012.ass.media.widget.AssSubtitleView;
@@ -87,6 +99,9 @@ public class VideoManager {
     private PlaybackOverlayFragmentHelper _helper;
     public ExoPlayer mExoPlayer;
     private PlayerView mExoPlayerView;
+    // Erg: the second subtitle, shown at the top of the screen (ExoPlayer; mpv draws its own)
+    private SecondSubtitleTrackSelector mTrackSelector;
+    private SubtitleView mSecondSubtitleView;
     /** Set when the mpv engine is selected; ExoPlayer is then not created at all. */
     @Nullable
     private MpvPlayer mMpv;
@@ -113,6 +128,7 @@ public class VideoManager {
         boolean assDirectPlay = userPreferences.get(UserPreferences.Companion.getAssDirectPlay());
         AssHandler assHandler = assDirectPlay ? new AssHandler(AssRenderType.OVERLAY_OPEN_GL, new AssHandlerConfig()) : null;
 
+        mSecondSubtitleView = new SubtitleView(activity);
         mExoPlayer = configureExoplayerBuilder(activity, assHandler).build();
 
         if (userPreferences.get(UserPreferences.Companion.getDebuggingEnabled())) {
@@ -140,13 +156,21 @@ public class VideoManager {
                 strokeColor,
                 TypefaceCompat.create(activity, Typeface.DEFAULT, textWeight, false)
         );
-        mExoPlayerView.getSubtitleView().setFixedTextSize(TypedValue.COMPLEX_UNIT_DIP, userPreferences.get(UserPreferences.Companion.getSubtitlesTextSize()));
-        mExoPlayerView.getSubtitleView().setBottomPaddingFraction(userPreferences.get(UserPreferences.Companion.getSubtitlesOffsetPosition()));
-        mExoPlayerView.getSubtitleView().setStyle(subtitleStyle);
+        for (SubtitleView subtitleView : new SubtitleView[]{mExoPlayerView.getSubtitleView(), mSecondSubtitleView}) {
+            subtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_DIP, userPreferences.get(UserPreferences.Companion.getSubtitlesTextSize()));
+            subtitleView.setBottomPaddingFraction(userPreferences.get(UserPreferences.Companion.getSubtitlesOffsetPosition()));
+            subtitleView.setStyle(subtitleStyle);
+        }
+        mExoPlayerView.getOverlayFrameLayout().addView(mSecondSubtitleView);
 
         if (assHandler != null) {
             assHandler.init(mExoPlayer);
-            mExoPlayerView.getSubtitleView().addView(new AssSubtitleView(mActivity, assHandler));
+            // Erg: libass must only follow the regular subtitle, not the second one
+            mExoPlayer.removeListener(assHandler);
+            mExoPlayer.addListener(new RegularSubtitleListener(assHandler, mTrackSelector));
+            // Erg: some app themes give every view a background, which crashes the TextureView in here
+            Context plainContext = new ContextThemeWrapper(mActivity.getApplicationContext(), android.R.style.Theme_DeviceDefault);
+            mExoPlayerView.getSubtitleView().addView(new AssSubtitleView(plainContext, assHandler));
         }
 
         mExoPlayer.addListener(new Player.Listener() {
@@ -279,6 +303,16 @@ public class VideoManager {
         return mMpv != null && mMpv.selectSubtitle(index);
     }
 
+    /** Erg: selects the second subtitle by Jellyfin media stream index (-1 disables). mpv only. */
+    public boolean selectMpvSecondSubtitle(int index) {
+        return mMpv != null && mMpv.selectSecondSubtitle(index);
+    }
+
+    /** Erg: shows a track as the second subtitle, null for none. ExoPlayer only. */
+    public void setSecondSubtitleGroup(@Nullable TrackGroup group) {
+        if (mTrackSelector != null) mTrackSelector.setSecondSubtitle(group);
+    }
+
     /**
      * Runs {@code callback} each time playback passes {@code positionMs}. Used for skipping intros
      * and credits; works for both engines.
@@ -354,7 +388,7 @@ public class VideoManager {
         defaultRendererFactory.setEnableDecoderFallback(true);
         defaultRendererFactory.setExtensionRendererMode(determineExoPlayerExtensionRendererMode());
 
-        DefaultTrackSelector trackSelector = new DefaultTrackSelector(context);
+        SecondSubtitleTrackSelector trackSelector = new SecondSubtitleTrackSelector(context);
         trackSelector.setParameters(trackSelector.buildUponParameters()
                 .setAudioOffloadPreferences(new TrackSelectionParameters.AudioOffloadPreferences.Builder()
                         .setAudioOffloadMode(TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED)
@@ -363,22 +397,40 @@ public class VideoManager {
                 .setAllowInvalidateSelectionsOnRendererCapabilitiesChange(true)
                 .build()
         );
+        mTrackSelector = trackSelector;
         exoPlayerBuilder.setTrackSelector(trackSelector);
+        // Erg: the second subtitle keeps the same distance to the top as the regular one to the bottom
+        float secondSubtitleTop = userPreferences.get(UserPreferences.Companion.getSubtitlesOffsetPosition());
+        TextOutput secondSubtitleOutput = new TextOutput() {
+            @Override
+            public void onCues(@NonNull CueGroup cueGroup) {
+                mSecondSubtitleView.setCues(SecondSubtitleCuesKt.secondSubtitleCues(cueGroup.cues, secondSubtitleTop));
+            }
+        };
 
         DefaultExtractorsFactory extractorsFactory = new DefaultExtractorsFactory().setTsExtractorTimestampSearchBytes(TsExtractor.DEFAULT_TIMESTAMP_SEARCH_BYTES * 3);
         extractorsFactory.setConstantBitrateSeekingEnabled(true);
         extractorsFactory.setConstantBitrateSeekingAlwaysEnabled(true);
         DefaultDataSource.Factory dataSourceFactory = new DefaultDataSource.Factory(context, exoPlayerHttpDataSourceFactory);
         if (assHandler != null) {
-            AssSubtitleParserFactory assSubtitleParserFactory = new AssSubtitleParserFactory(assHandler);
-            ExtractorsFactory assExtractorsFactory = AssPlayerKt.withAssMkvSupport(extractorsFactory, assSubtitleParserFactory, assHandler);
+            // Erg: also read ASS as plain text, for use as the second subtitle
+            SubtitleParser.Factory assSubtitleParserFactory = new PlainAssParserFactory(new AssSubtitleParserFactory(assHandler));
+            ExtractorsFactory assExtractorsFactory = () -> {
+                Extractor[] extractors = extractorsFactory.createExtractors();
+                for (int i = 0; i < extractors.length; i++) {
+                    if (extractors[i] instanceof MatroskaExtractor) extractors[i] = new AssMatroskaExtractor(assSubtitleParserFactory, assHandler, 0);
+                }
+                return extractors;
+            };
             DefaultMediaSourceFactory mediaSourceFactory = new DefaultMediaSourceFactory(dataSourceFactory, assExtractorsFactory);
             mediaSourceFactory.setSubtitleParserFactory(assSubtitleParserFactory);
             exoPlayerBuilder.setMediaSourceFactory(mediaSourceFactory);
-            exoPlayerBuilder.setRenderersFactory(new AssRenderersFactory(assHandler, defaultRendererFactory));
+            exoPlayerBuilder.setRenderersFactory(new SecondSubtitleRenderersFactory(new AssRenderersFactory(assHandler, defaultRendererFactory), secondSubtitleOutput));
         } else {
-            exoPlayerBuilder.setRenderersFactory(defaultRendererFactory);
-            exoPlayerBuilder.setMediaSourceFactory(new DefaultMediaSourceFactory(dataSourceFactory, extractorsFactory));
+            exoPlayerBuilder.setRenderersFactory(new SecondSubtitleRenderersFactory(defaultRendererFactory, secondSubtitleOutput));
+            DefaultMediaSourceFactory mediaSourceFactory = new DefaultMediaSourceFactory(dataSourceFactory, extractorsFactory);
+            mediaSourceFactory.setSubtitleParserFactory(new AssSignParserFactory());
+            exoPlayerBuilder.setMediaSourceFactory(mediaSourceFactory);
         }
 
         BufferLength bufferLength = userPreferences.get(UserPreferences.Companion.getBufferLength());
@@ -597,6 +649,8 @@ public class VideoManager {
                     .setSubtitleConfigurations(subtitleConfigurations)
                     .build();
 
+            // Erg: the controller picks the second subtitle again once the tracks are known
+            setSecondSubtitleGroup(null);
             mExoPlayer.setMediaItem(mediaItem);
             mExoPlayer.prepare();
         } catch (IllegalStateException e) {

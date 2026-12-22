@@ -9,6 +9,7 @@ import android.media.AudioManager;
 import android.os.AsyncTask;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.PowerManager;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -144,6 +145,11 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
     private final Lazy<ImageHelper> imageHelper = inject(ImageHelper.class);
 
     private final PlaybackOverlayFragmentHelper helper = new PlaybackOverlayFragmentHelper(this);
+
+    public static final String ARG_SNAPSHOT = "Snapshot";
+    // Set while waiting in the background
+    @Nullable
+    private PlaybackSnapshot backgroundSnapshot = null;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -299,6 +305,14 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         });
 
         int startPos = getArguments().getInt("Position", 0);
+
+        // Erg: continue where the player was before Erg went to the background
+        Bundle snapshotBundle = getArguments().getBundle(ARG_SNAPSHOT);
+        if (snapshotBundle != null) {
+            PlaybackSnapshot snapshot = PlaybackSnapshot.fromBundle(snapshotBundle);
+            playbackControllerContainer.getValue().getPlaybackController().setSnapshot(snapshot);
+            startPos = snapshot.getPositionMs();
+        }
 
         // start playing
         playbackControllerContainer.getValue().getPlaybackController().play(startPos);
@@ -507,6 +521,11 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
                     leanbackOverlayFragment.hideOverlay();
                 }
 
+                // Erg: while scrubbing, back is for the seek bar, which returns to the old position
+                if (leanbackOverlayFragment.isScrubbing() && (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_BUTTON_B || keyCode == KeyEvent.KEYCODE_ESCAPE)) {
+                    return false;
+                }
+
                 if (binding.skipOverlay.getVisible()) {
                     // Hide without doing anything
                     if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_BUTTON_B || keyCode == KeyEvent.KEYCODE_ESCAPE) {
@@ -621,13 +640,10 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
 
                     if (!mIsVisible) {
                         if (!playbackControllerContainer.getValue().getPlaybackController().isLiveTv()) {
-                            if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                                setFadingEnabled(true);
-                                return true;
-                            }
-
-                            if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                                setFadingEnabled(true);
+                            if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                                // Erg: scrub right away instead of only bringing up the controls
+                                if (!playbackControllerContainer.getValue().getPlaybackController().canScrub() || !leanbackOverlayFragment.startScrubbing(event))
+                                    setFadingEnabled(true);
                                 return true;
                             }
                         }
@@ -695,6 +711,15 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
     public void onResume() {
         super.onResume();
 
+        if (backgroundSnapshot != null) {
+            // Erg: back from the background, continue in a fresh player. Unless the session ended in
+            // the meantime, then the activity is on its way to the sign in screen.
+            if (navigating || requireActivity().isFinishing()) return;
+            navigating = true;
+            navigationRepository.getValue().navigate(Destinations.INSTANCE.videoPlayer(backgroundSnapshot), true);
+            return;
+        }
+
         // Close player when resuming without a valid playback controller
         PlaybackController playbackController = playbackControllerContainer.getValue().getPlaybackController();
         if (playbackController == null || !playbackController.hasFragment()) {
@@ -735,12 +760,33 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
 
         // end playback from here if this fragment belongs to the current session.
         // if it doesn't, playback has already been stopped elsewhere, and the references to this have been replaced
-        if (playbackControllerContainer.getValue().getPlaybackController() != null && playbackControllerContainer.getValue().getPlaybackController().getFragment() == this) {
+        PlaybackController playbackController = playbackControllerContainer.getValue().getPlaybackController();
+        if (playbackController != null && playbackController.getFragment() == this) {
             Timber.i("this fragment belongs to the current session, ending it");
-            playbackControllerContainer.getValue().getPlaybackController().endPlayback();
+            boolean paused = isPausedForReturn();
+            PlaybackSnapshot snapshot = playbackController.endPlaybackWithSnapshot(paused);
+
+            // Erg: when only the app left the screen, stay here so coming back continues this video
+            if (!navigating && !isRemoving() && !isDetached() && !requireActivity().isFinishing()) {
+                backgroundSnapshot = snapshot;
+                playbackControllerContainer.getValue().setPlayerInBackground(true);
+                // For when the system recreates the activity
+                if (getArguments() != null) getArguments().putBundle(ARG_SNAPSHOT, snapshot.toBundle());
+                return;
+            }
         }
 
+        // Still waiting in the background
+        if (backgroundSnapshot != null) return;
+
         closePlayer();
+    }
+
+    /** Erg: a video comes back paused when the user paused it, or when the TV was turned off. */
+    private boolean isPausedForReturn() {
+        PowerManager powerManager = (PowerManager) requireContext().getSystemService(Context.POWER_SERVICE);
+        return (leanbackOverlayFragment != null && leanbackOverlayFragment.isPausedByUser())
+                || (powerManager != null && !powerManager.isInteractive());
     }
 
     public void show() {
@@ -1465,6 +1511,12 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
     @Override
     public void onDestroy() {
         super.onDestroy();
+
+        if (backgroundSnapshot != null) {
+            playbackControllerContainer.getValue().setPlayerInBackground(false);
+            // Replaced by a fresh player that already set up the window
+            if (navigating) return;
+        }
 
         // Show system bars
         WindowCompat.setDecorFitsSystemWindows(requireActivity().getWindow(), true);

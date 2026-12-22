@@ -39,6 +39,7 @@ import org.jellyfin.androidtv.ui.itemhandling.ItemLauncher
 import org.jellyfin.androidtv.ui.navigation.Destinations
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository
 import org.jellyfin.androidtv.ui.playback.MediaManager
+import org.jellyfin.androidtv.ui.playback.PlaybackControllerContainer
 import org.jellyfin.androidtv.ui.startup.fragment.SelectServerFragment
 import org.jellyfin.androidtv.ui.startup.fragment.ServerFragment
 import org.jellyfin.androidtv.ui.startup.fragment.SplashFragment
@@ -67,6 +68,7 @@ class StartupActivity : FragmentActivity() {
 	private val userRepository: UserRepository by inject()
 	private val navigationRepository: NavigationRepository by inject()
 	private val itemLauncher: ItemLauncher by inject()
+	private val playbackControllerContainer: PlaybackControllerContainer by inject()
 	private val workManager: WorkManager by inject()
 	private val socketListener: SocketHandler by inject()
 
@@ -128,6 +130,8 @@ class StartupActivity : FragmentActivity() {
 			} else {
 				// Clear audio queue in case left over from last run
 				mediaManager.clearAudioQueue()
+				// The next user to sign in starts at home
+				playbackControllerContainer.playerInBackground = false
 
 				val server = startupViewModel.getLastServer()
 				if (server != null) showServer(server.id)
@@ -179,7 +183,9 @@ class StartupActivity : FragmentActivity() {
 			else -> null
 		}
 
-		navigationRepository.reset(destination, true)
+		// Erg: opening the app again while a video waits in the background goes back to that video
+		if (destination == null && playbackControllerContainer.playerInBackground) Timber.i("Returning to the video player")
+		else navigationRepository.reset(destination, true)
 
 		val intent = Intent(this, MainActivity::class.java)
 		// Clear navigation history

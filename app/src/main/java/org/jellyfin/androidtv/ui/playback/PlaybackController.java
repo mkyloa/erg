@@ -92,6 +92,8 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     @Nullable private Integer mRememberedAudioIndex = null;
     // Erg: the item track memory was last applied to, so restarts of the same item keep their tracks
     @Nullable private java.util.UUID mTrackMemoryItemId = null;
+    // Erg: Jellyfin index of the second subtitle, shown together with the regular one. -1 for none.
+    protected int mSecondSubtitleIndex = -1;
     protected boolean burningSubs = false;
 
     // The server does not update the subtitle delivery method when alwaysBurnInSubtitleWhenTranscoding
@@ -116,6 +118,11 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     private Handler mHandler;
 
     private long mStartPosition = 0;
+
+    // Erg: playback to continue, until it has started again
+    @Nullable
+    private PlaybackSnapshot.Tracks mSnapshotTracks = null;
+    private boolean mPauseWhenStarted = false;
 
     // tmp position used when seeking
     private long mSeekPosition = -1;
@@ -235,12 +242,21 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         return !isLiveTv;
     }
 
+    /** Erg: true once playback has begun, so scrubbing can't race the seek to the start position. */
+    public boolean canScrub() {
+        return canSeek() && spinnerOff && hasInitializedVideoManager();
+    }
+
     public boolean isLiveTv() {
         return isLiveTv;
     }
 
     public int getSubtitleStreamIndex() {
         return (mCurrentOptions != null && mCurrentOptions.getSubtitleStreamIndex() != null) ? mCurrentOptions.getSubtitleStreamIndex() : -1;
+    }
+
+    public int getSecondSubtitleStreamIndex() {
+        return mSecondSubtitleIndex;
     }
 
     public boolean isTranscoding() {
@@ -542,8 +558,12 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         if (forcedSubtitleIndex != null) {
             internalOptions.setSubtitleStreamIndex(forcedSubtitleIndex);
         }
+        if (mSnapshotTracks != null) {
+            internalOptions.setAudioStreamIndex(mSnapshotTracks.getAudio());
+            if (forcedSubtitleIndex == null) internalOptions.setSubtitleStreamIndex(mSnapshotTracks.getSubtitle());
+        }
         MediaSourceInfo currentMediaSource = getCurrentMediaSource();
-        if (forcedAudioLanguage != null) {
+        if (forcedAudioLanguage != null && (mSnapshotTracks == null || mSnapshotTracks.getAudio() == null)) {
             // find the first audio stream with the requested language
             for (MediaStream stream : currentMediaSource.getMediaStreams()) {
                 if (stream.getType() == MediaStreamType.AUDIO && forcedAudioLanguage.equals(stream.getLanguage())) {
@@ -640,6 +660,10 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             return;
         }
 
+        // Only for this start: if it fails, the retry picks tracks as usual
+        PlaybackSnapshot.Tracks snapshotTracks = mSnapshotTracks;
+        mSnapshotTracks = null;
+
         mCurrentOptions.setAudioStreamIndex(null); // reset audio stream index to allow auto selection on new item
 
         mStartPosition = position;
@@ -696,7 +720,19 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             // No saved preference, use server default
             mCurrentOptions.setSubtitleStreamIndex(response.getMediaSource().getDefaultSubtitleStreamIndex());
         }
+        if (newItem) {
+            mSecondSubtitleIndex = trackMemory.getValue().preferredSecondSubtitle(getCurrentlyPlayingItem(), response.getMediaSource().getMediaStreams(), mCurrentOptions.getSubtitleStreamIndex());
+        }
         setDefaultAudioIndex(response);
+        if (snapshotTracks != null) {
+            Timber.i("Continuing with the tracks from before: %s", snapshotTracks);
+            mCurrentOptions.setSubtitleStreamIndex(snapshotTracks.getSubtitle() < 0 ? null : snapshotTracks.getSubtitle());
+            mSecondSubtitleIndex = snapshotTracks.getSecondSubtitle();
+            if (snapshotTracks.getAudio() != null) {
+                mDefaultAudioIndex = snapshotTracks.getAudio();
+                mRememberedAudioIndex = snapshotTracks.getAudio();
+            }
+        }
         Timber.i("default audio index set to %s remote default %s", mDefaultAudioIndex, response.getMediaSource().getDefaultAudioStreamIndex());
         Timber.i("default sub index set to %s remote default %s", mCurrentOptions.getSubtitleStreamIndex(), response.getMediaSource().getDefaultSubtitleStreamIndex());
 
@@ -942,6 +978,29 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         endPlayback(false);
     }
 
+    /** Erg: ends playback and returns what's needed to continue it later, see {@link #setSnapshot}. */
+    @NonNull
+    public PlaybackSnapshot endPlaybackWithSnapshot(boolean paused) {
+        // Still set when continued playback is interrupted before it started
+        PlaybackSnapshot.Tracks tracks = mSnapshotTracks;
+        paused = paused || mPauseWhenStarted;
+        if (!isLiveTv && mCurrentOptions != null && mCurrentStreamInfo != null) {
+            int audio = getAudioStreamIndex();
+            tracks = new PlaybackSnapshot.Tracks(audio < 0 ? null : audio, getSubtitleStreamIndex(), mSecondSubtitleIndex);
+        }
+
+        endPlayback();
+
+        // Live TV continues live
+        return new PlaybackSnapshot(isLiveTv ? 0 : (int) getCurrentPosition(), !isLiveTv && paused, tracks);
+    }
+
+    /** Erg: continues earlier playback; call before {@link #play(long)}. */
+    public void setSnapshot(@NonNull PlaybackSnapshot snapshot) {
+        mSnapshotTracks = snapshot.getTracks();
+        mPauseWhenStarted = snapshot.getPaused();
+    }
+
     private void resetPlayerErrors() {
         playbackRetries = 0;
     }
@@ -1006,7 +1065,9 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             return;
         }
 
-        if (wasSeeking) {
+        // Erg: a player that can seek by itself takes a new position while still loading the last one.
+        // Only the initial seek and seeks that restart the stream have to finish first.
+        if (wasSeeking && !(finishedInitialSeek && mVideoManager.isSeekable())) {
             Timber.d("Previous seek has not finished - cancelling seek from %s to %d", mCurrentPosition, pos);
             if (isPaused()) {
                 refreshCurrentPosition();
@@ -1282,6 +1343,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             } else {
                 PlaybackControllerHelperKt.disableDefaultSubtitles(this);
             }
+            PlaybackControllerHelperKt.applySecondSubtitle(this);
 
             // select an audio track
             int eligibleAudioTrack = mDefaultAudioIndex;
@@ -1334,6 +1396,15 @@ public class PlaybackController implements PlaybackControllerNotifiable {
                 } else {
                     finishedInitialSeek = true;
                     stopSpinner();
+                    if (mPauseWhenStarted) {
+                        mPauseWhenStarted = false;
+                        pause();
+                        // Without the controls it would look stuck
+                        if (mFragment != null) {
+                            mFragment.leanbackOverlayFragment.setShouldShowOverlay(true);
+                            mFragment.leanbackOverlayFragment.showControlsOverlay(true);
+                        }
+                    }
                 }
             }
         }

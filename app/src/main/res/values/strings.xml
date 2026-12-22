@@ -1420,4 +1420,6 @@
     <string name="erg_subtitles_hearing_impaired">Hearing impaired</string>
     <string name="erg_subtitles_forced">Forced</string>
     <string name="erg_subtitles_machine_translated">Machine translated</string>
+    <string name="erg_second_subtitle">Second subtitle: %1$s</string>
+    <string name="erg_second_subtitle_unavailable">This subtitle can\'t be shown as a second one right now</string>
 </resources>

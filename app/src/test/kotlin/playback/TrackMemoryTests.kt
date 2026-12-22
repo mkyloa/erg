@@ -118,4 +118,23 @@ class TrackMemoryTests : FunSpec({
 		prefs.map.isEmpty() shouldBe true
 		memory.preferredAudioIndex(episode(null), listOf(stream(1, a, "eng"))).shouldBeNull()
 	}
+
+	test("remembers the second subtitle, but never doubles the regular one") {
+		val memory = TrackMemory(Prefs()) { UUID(0, 1) }
+		val item = episode(UUID.randomUUID())
+		val eng = stream(2, s, "eng", "English")
+		val ukr = stream(3, s, "ukr", "Ukrainian")
+		memory.preferredSecondSubtitle(item, listOf(eng, ukr), null) shouldBe -1
+
+		memory.rememberSubtitle(item, eng)
+		memory.rememberSecondSubtitle(item, ukr)
+		val next = listOf(stream(4, s, "ukr", "Ukrainian"), stream(5, s, "eng", "English"))
+		memory.preferredSubtitle(item, next) shouldBe TrackMemory.SubtitlePick.Track(5)
+		memory.preferredSecondSubtitle(item, next, 5) shouldBe 4
+		memory.preferredSecondSubtitle(item, next, 4) shouldBe -1
+
+		memory.rememberSecondSubtitle(item, null)
+		memory.preferredSecondSubtitle(item, next, 5) shouldBe -1
+		memory.preferredSubtitle(item, next) shouldBe TrackMemory.SubtitlePick.Track(5)
+	}
 })

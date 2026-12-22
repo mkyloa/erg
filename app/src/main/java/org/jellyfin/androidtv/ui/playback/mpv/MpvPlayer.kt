@@ -263,6 +263,8 @@ class MpvPlayer(
 			initialSubtitleIndex = subtitleIndex
 			positionMs = startMs
 			mpv.setPropertyString("start", if (startMs > 0) String.format(Locale.US, "%.3f", startMs / 1000.0) else "none")
+			// Track ids mean something else in the next file; the controller selects this again
+			mpv.setPropertyString("secondary-sid", "no")
 			mpv.setPropertyBoolean("pause", false)
 			// The header applies to every request mpv makes, so set it per file and only for our server
 			val toServer = options.serverHost != null && Uri.parse(url).host.equals(options.serverHost, ignoreCase = true)
@@ -419,7 +421,7 @@ class MpvPlayer(
 
 	// --- Tracks ---------------------------------------------------------------------------
 
-	private data class Track(val id: Int, val type: String, val ffIndex: Int?, val external: Boolean, val externalFile: String?, val selected: Boolean)
+	private data class Track(val id: Int, val type: String, val ffIndex: Int?, val external: Boolean, val externalFile: String?, val selected: Boolean, val secondary: Boolean)
 
 	private fun tracks(): List<Track> {
 		val count = mpv.getPropertyInt("track-list/count") ?: return emptyList()
@@ -432,6 +434,7 @@ class MpvPlayer(
 				external = mpv.getPropertyBoolean("track-list/$i/external") == true,
 				externalFile = mpv.getPropertyString("track-list/$i/external-filename"),
 				selected = mpv.getPropertyBoolean("track-list/$i/selected") == true,
+				secondary = mpv.getPropertyInt("track-list/$i/main-selection") == 1,
 			)
 		}
 	}
@@ -466,9 +469,23 @@ class MpvPlayer(
 		return true
 	}
 
+	/**
+	 * Erg: selects a second subtitle, which mpv shows at the top of the screen as plain text, by
+	 * Jellyfin index. -1 disables it.
+	 */
+	fun selectSecondSubtitle(jellyfinIndex: Int): Boolean {
+		if (jellyfinIndex < 0) {
+			mpv.setPropertyString("secondary-sid", "no")
+			return true
+		}
+		val track = trackFor("sub", jellyfinIndex) ?: return false
+		mpv.setPropertyInt("secondary-sid", track.id)
+		return true
+	}
+
 	/** Jellyfin index of the selected track of [type] ("audio" or "sub"), or -1. */
 	fun selectedIndex(type: String): Int {
-		val track = tracks().firstOrNull { it.type == type && it.selected } ?: return -1
+		val track = tracks().firstOrNull { it.type == type && it.selected && !it.secondary } ?: return -1
 		if (track.external) return externalSubtitles.firstOrNull { it.url == track.externalFile }?.jellyfinIndex ?: -1
 		return track.ffIndex?.let { MpvStreamIndex.toJellyfin(it, externalStreamIndexes) } ?: -1
 	}
