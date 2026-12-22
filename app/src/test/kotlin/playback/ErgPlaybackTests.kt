@@ -10,13 +10,19 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.mockk.every
 import io.mockk.mockk
+import org.jellyfin.androidtv.data.compat.StreamInfo
 import org.jellyfin.androidtv.ui.playback.dovi.asBaseLayer
 import org.jellyfin.androidtv.ui.playback.dovi.isDolbyVisionProfile7
+import org.jellyfin.androidtv.ui.playback.dovi.withFrameRate
 import org.jellyfin.androidtv.ui.playback.mpv.MpvStreamIndex
 import org.jellyfin.androidtv.util.profile.MediaCodecCapabilitiesTest
 import org.jellyfin.androidtv.util.profile.createDeviceProfile
 import org.jellyfin.androidtv.util.profile.createMpvDeviceProfile
 import org.jellyfin.sdk.model.api.DlnaProfileType
+import org.jellyfin.sdk.model.api.MediaSourceInfo
+import org.jellyfin.sdk.model.api.MediaStream
+import org.jellyfin.sdk.model.api.MediaStreamType
+import org.jellyfin.sdk.model.api.PlayMethod
 import org.jellyfin.sdk.model.api.SubtitleDeliveryMethod
 
 private fun dv(codecs: String) = Format.Builder().setSampleMimeType(MimeTypes.VIDEO_DOLBY_VISION).setCodecs(codecs).build()
@@ -119,5 +125,36 @@ class ErgPlaybackTests : FunSpec({
 		ass shouldContain SubtitleDeliveryMethod.EXTERNAL
 		val pgs = profile.subtitleProfiles.filter { it.format == "pgssub" }.map { it.method }
 		pgs shouldContain SubtitleDeliveryMethod.EMBED
+	}
+
+	test("the server's frame rate is used only when the file has none") {
+		val matroska = dv("dvhe.08.06")
+		matroska.withFrameRate(23.976f).frameRate shouldBe 23.976f
+		matroska.withFrameRate(23.976f).codecs shouldBe "dvhe.08.06"
+		matroska.withFrameRate(Format.NO_VALUE.toFloat()) shouldBeSameInstanceAs matroska
+
+		val mp4 = matroska.buildUpon().setFrameRate(25f).build()
+		mp4.withFrameRate(23.976f) shouldBeSameInstanceAs mp4
+	}
+
+	test("source frame rate comes from the server, except for transcodes and interlaced video") {
+		fun info(method: PlayMethod, real: Float?, average: Float?, interlaced: Boolean = false): StreamInfo {
+			val video = mockk<MediaStream> {
+				every { type } returns MediaStreamType.VIDEO
+				every { isInterlaced } returns interlaced
+				every { realFrameRate } returns real
+				every { averageFrameRate } returns average
+			}
+			val source = mockk<MediaSourceInfo> { every { mediaStreams } returns listOf(video) }
+			return mockk { every { mediaSource } returns source; every { playMethod } returns method }
+		}
+
+		val unknown = Format.NO_VALUE.toFloat()
+		getSourceFrameRate(info(PlayMethod.DIRECT_PLAY, 23.976f, 24f)) shouldBe 23.976f
+		getSourceFrameRate(info(PlayMethod.DIRECT_STREAM, null, 25f)) shouldBe 25f
+		getSourceFrameRate(info(PlayMethod.DIRECT_PLAY, null, null)) shouldBe unknown
+		getSourceFrameRate(info(PlayMethod.DIRECT_PLAY, 0f, null)) shouldBe unknown
+		getSourceFrameRate(info(PlayMethod.TRANSCODE, 23.976f, 23.976f)) shouldBe unknown
+		getSourceFrameRate(info(PlayMethod.DIRECT_PLAY, 25f, 25f, interlaced = true)) shouldBe unknown
 	}
 })
