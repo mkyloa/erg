@@ -46,14 +46,28 @@ Starting from upstream rather than from DUNE means erg keeps the official app's 
 
 ## Install
 
-erg installs alongside the official Jellyfin app and DUNE (package `dev.erg.tv`).
+erg isn't in an app store, so you install the APK yourself once; after that it updates itself. It installs alongside the official Jellyfin app and DUNE (package `dev.erg.tv`).
 
-Download `erg-vX.Y.Z.apk` from [Releases](https://github.com/mkyloa/erg/releases), or build it yourself, then sideload it:
+The newest release is always at this address:
+
+```
+https://github.com/mkyloa/erg/releases/latest/download/erg.apk
+```
+
+Use whichever way is easiest. The first time, Android asks you to allow the app doing the installing (Downloader, the file manager) to install unknown apps.
+
+**On the TV, no computer needed.** Install the Downloader app (by AFTVnews) from the TV's app store, type the address above into it, and choose **Install** when the download finishes.
+
+**From a USB stick.** Download the APK on a computer, copy it to a USB stick, plug the stick into the TV and open the file with a file manager app.
+
+**With adb,** from a computer on the same network, with network debugging turned on in the TV's developer options:
 
 ```sh
 adb connect <tv-ip>
-adb install erg-*.apk
+adb install erg.apk
 ```
+
+Older versions are on the [Releases](https://github.com/mkyloa/erg/releases) page as `erg-vX.Y.Z.apk`. You can also build the APK yourself, see [Building](#building).
 
 Seerr is optional: set it up in **Settings → Seerr**.
 
@@ -84,7 +98,9 @@ Versions follow [Semantic Versioning](https://semver.org): `vMAJOR.MINOR.PATCH`.
 | A new feature, setting or screen | MINOR, PATCH back to 0 | `v0.2.7` → `v0.3.0` |
 | A change that breaks existing installs: settings or sign-ins are lost, a feature is removed, or a newer server is required | MAJOR, the rest back to 0 | `v0.3.0` → `v1.0.0` |
 
-A suffix such as `v0.3.0-rc.1` publishes a pre-release, which the in-app updater skips. Each part must stay below 100, because the Android version code is built from them.
+Each release carries the APK twice: as `erg-vX.Y.Z.apk`, and the same file as `erg.apk`, which the install address above points at.
+
+A suffix such as `v0.3.0-rc.1` publishes a pre-release, which the in-app updater and the install address both skip. Each part must stay below 100, because the Android version code is built from them.
 
 The signing key lives outside the repo in `~/.config/erg/` and as Actions secrets (`KEYSTORE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). Keep a backup: without it, updates can't install over existing installs. To build a signed APK locally: `tools/release-local.sh 1.0.0`.
 
