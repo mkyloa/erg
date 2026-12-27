@@ -82,7 +82,7 @@ class ThemeSongs(private val context: Context) : KoinComponent {
 		activeItemId = item.id
 		val itemId = item.id
 
-		// Erg: keep the fetch so stop() can cancel it, and only start playback if this item is
+		// erg: keep the fetch so stop() can cancel it, and only start playback if this item is
 		// still the one wanted; otherwise a slow fetch started the song after leaving the page.
 		loadJob = scope.launch(Dispatchers.IO) {
 			val url = try {

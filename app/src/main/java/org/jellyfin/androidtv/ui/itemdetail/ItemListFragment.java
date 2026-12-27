@@ -105,7 +105,7 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
     private static final int INITIAL_BATCH_SIZE = 15;  // Even smaller first batch for immediate display
     private boolean mIsLoadingMore = false;
     private int mTotalItemCount = 0;
-    // Erg: one loader at a time. The list is fetched whole (up to FULL_LIST_LIMIT) and added in
+    // erg: one loader at a time. The list is fetched whole (up to FULL_LIST_LIMIT) and added in
     // steps; a new load (re-sort) bumps the generation so steps of the old one stop.
     private static final int FULL_LIST_LIMIT = 700;
     private int mLoadGeneration = 0;
@@ -371,7 +371,7 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
 
     @Override
     public void onDestroyView() {
-        // Erg: stop adding rows to a view that is gone
+        // erg: stop adding rows to a view that is gone
         mLoadGeneration++;
         mBatchHandler.removeCallbacksAndMessages(null);
         super.onDestroyView();
@@ -558,7 +558,7 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
             mButtonRow.addView(play);
         }
 
-        // Erg: Favorite, Pin, Sort and Open artist apply to lists that can't be played too (e.g. an
+        // erg: Favorite, Pin, Sort and Open artist apply to lists that can't be played too (e.g. an
         // empty playlist), which otherwise had no buttons at all and couldn't be unpinned
         final TextUnderButton playButton = play;
         mButtonRow.post(() -> {
@@ -704,7 +704,7 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
 
         sortOptions = new HashMap<>();
         // Main sort options
-        // Erg: the list's own order (track order for an album, the user's order for a playlist)
+        // erg: the list's own order (track order for an album, the user's order for a playlist)
         sortOptions.put(0, new SortOption(getString(R.string.erg_sort_default_order), ItemSortBy.DEFAULT, SortOrder.ASCENDING));
         sortOptions.put(1, new SortOption(getString(R.string.lbl_name), ItemSortBy.SORT_NAME, SortOrder.ASCENDING));
         sortOptions.put(2, new SortOption(getString(R.string.lbl_date_added), ItemSortBy.DATE_CREATED, SortOrder.DESCENDING));
@@ -856,7 +856,7 @@ public class ItemListFragment extends Fragment implements View.OnKeyListener {
     }
 
     public void onScrolledToBottom() {
-        // Erg: the whole list (up to FULL_LIST_LIMIT) is already fetched and still being added in
+        // erg: the whole list (up to FULL_LIST_LIMIT) is already fetched and still being added in
         // steps; fetching pages from the server here added the same items a second time (and, for a
         // sorted playlist, in another order), so Play from here played the wrong track. Only page
         // from the server past what the full fetch could hold.

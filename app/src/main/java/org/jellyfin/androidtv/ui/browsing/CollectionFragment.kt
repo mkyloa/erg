@@ -44,7 +44,7 @@ class CollectionFragment : EnhancedBrowseFragment() {
 		rowLoader.loadRows(mRows)
 	}
 
-	// Erg: a "Pin to home" button under the collection's rows
+	// erg: a "Pin to home" button under the collection's rows
 	override fun addAdditionalRows(rowAdapter: MutableObjectAdapter<Row>) {
 		if (!PinToHome.canPin(mFolder)) return
 		pinAdapter.clear()

@@ -31,7 +31,7 @@ data class TrailerStreams(
 )
 
 /**
- * Erg: plays YouTube trailers in the app. NewPipe's extractor turns a watch link into stream URLs.
+ * erg: plays YouTube trailers in the app. NewPipe's extractor turns a watch link into stream URLs.
  * YouTube changes often, so every failure here is expected: callers fall back to a YouTube app.
  */
 object YouTubeTrailers {

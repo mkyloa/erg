@@ -19,7 +19,7 @@ fun MainActivitySettings() {
 	val visible by viewModel.visible.collectAsState()
 	val startRoute by viewModel.startRoute.collectAsState()
 
-	// Erg: Compose screens follow a theme change at once, the XML screens only after the activity
+	// erg: Compose screens follow a theme change at once, the XML screens only after the activity
 	// is recreated, which used to wait for the next resume. Apply it as the settings close (not
 	// while they're open, which would close them mid-change).
 	val context = androidx.compose.ui.platform.LocalContext.current

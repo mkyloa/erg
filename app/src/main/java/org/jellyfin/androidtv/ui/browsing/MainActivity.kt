@@ -94,7 +94,7 @@ class MainActivity : FragmentActivity() {
 
 		interactionTrackerViewModel.activityPaused = false
 
-		// Erg: an update confirmation that came in while Erg was in the background
+		// erg: an update confirmation that came in while erg was in the background
 		ergUpdater.showPendingConfirmation(this)
 	}
 

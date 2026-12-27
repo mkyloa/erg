@@ -18,7 +18,7 @@ fun ItemCard(
 	image: @Composable BoxScope.() -> Unit,
 	overlay: (@Composable BoxScope.() -> Unit)? = null,
 	shape: Shape = rememberCardShape(),
-	// Erg: false while an opaque image fills the card. The surface would be painted and then
+	// erg: false while an opaque image fills the card. The surface would be painted and then
 	// completely covered, and on TV GPUs every extra layer under a row of posters costs frame time.
 	// Read while drawing, so a change repaints the card without recomposing it.
 	showSurface: () -> Boolean = { true },

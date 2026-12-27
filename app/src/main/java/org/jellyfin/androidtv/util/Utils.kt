@@ -62,7 +62,7 @@ object Utils : KoinComponent {
 		return themeColor
 	}
 
-	/** Erg: a dimension attribute from the theme, in pixels (0 when the theme doesn't set it). */
+	/** erg: a dimension attribute from the theme, in pixels (0 when the theme doesn't set it). */
 	@JvmStatic
 	fun getThemeDimension(context: Context, resourceId: Int): Float {
 		val styledAttributes = context.theme.obtainStyledAttributes(intArrayOf(resourceId))

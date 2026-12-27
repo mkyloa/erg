@@ -147,7 +147,7 @@ class ServerFragment : Fragment() {
 	override fun onDestroyView() {
 		super.onDestroyView()
 
-		// Erg: a new view (e.g. back from the password screen) needs its first user focused again
+		// erg: a new view (e.g. back from the password screen) needs its first user focused again
 		initialFocusSet = false
 		_binding = null
 	}
@@ -302,7 +302,7 @@ class ServerFragment : Fragment() {
 				}
 			}
 
-			// Erg: the menu was built but never shown, so saved users couldn't be signed out or removed
+			// erg: the menu was built but never shown, so saved users couldn't be signed out or removed
 			if (menu.isNotEmpty()) popup.show()
 		}
 

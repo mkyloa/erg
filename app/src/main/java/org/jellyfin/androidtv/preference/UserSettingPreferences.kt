@@ -32,7 +32,7 @@ class UserSettingPreferences(
 		val homesection9 = enumPreference("homesection9", HomeSectionType.NONE)
 	}
 
-	// Erg additions (instance members, as the code ported from DUNE expects)
+	// erg additions (instance members, as the code ported from DUNE expects)
 	val genrerow0 = enumPreference("genrerow0", GenreRowType.SUGGESTED_MOVIES)
 	val genrerow1 = enumPreference("genrerow1", GenreRowType.COLLECTIONS)
 	val genrerow2 = enumPreference("genrerow2", GenreRowType.DISCOVER_MOVIES)
@@ -46,7 +46,7 @@ class UserSettingPreferences(
 	/** Rows pinned to the home screen (JSON, see PinnedRows) */
 	val pinnedRows = stringPreference("erg_pinned_rows", "")
 
-	/** Erg: top bar icon per library, JSON map of library id to LibraryIcon name */
+	/** erg: top bar icon per library, JSON map of library id to LibraryIcon name */
 	val libraryIcons = stringPreference("erg_library_icons", "")
 
 	val genrerows = listOf(genrerow0, genrerow1, genrerow2, genrerow3, genrerow4, genrerow5, genrerow6, genrerow7, genrerow8, genrerow9)

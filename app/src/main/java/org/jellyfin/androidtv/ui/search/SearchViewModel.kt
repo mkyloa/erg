@@ -46,11 +46,11 @@ class SearchViewModel(
 	private var searchJob: Job? = null
 	private var seerrJob: Job? = null
 
-	// Erg: titles from Seerr that are not in the library, so they can be requested from search
+	// erg: titles from Seerr that are not in the library, so they can be requested from search
 	private val _seerrResults = MutableStateFlow<List<SeerrResult>>(emptyList())
 	val seerrResults = _seerrResults.asStateFlow()
 
-	// Erg: Seerr's trending titles, shown before anything is typed
+	// erg: Seerr's trending titles, shown before anything is typed
 	private val _trending = MutableStateFlow<List<SeerrResult>>(emptyList())
 	val trending = _trending.asStateFlow()
 
@@ -69,7 +69,7 @@ class SearchViewModel(
 	private val _searchResultsFlow = MutableStateFlow<Collection<SearchResultGroup>>(emptyList())
 	val searchResultsFlow = _searchResultsFlow.asStateFlow()
 
-	// Erg: a failed search showed "No results"; say it failed and offer to retry instead
+	// erg: a failed search showed "No results"; say it failed and offer to retry instead
 	private val _libraryFailed = MutableStateFlow(false)
 	val libraryFailed = _libraryFailed.asStateFlow()
 	private val _seerrFailed = MutableStateFlow(false)

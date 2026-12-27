@@ -197,7 +197,7 @@ fun SettingsPlayerEngineScreen() {
 	}
 }
 
-/** Routes added by Erg; merged into the settings route map. */
+/** Routes added by erg; merged into the settings route map. */
 val ergSettingsRoutes = mapOf<String, org.jellyfin.androidtv.ui.navigation.RouteComposable>(
 	Routes.HOME_CURATED_ROW to { context ->
 		SettingsHomeCuratedRowScreen(context.parameters["index"]?.toIntOrNull() ?: -1)

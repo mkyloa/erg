@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
 
 object ButtonDefaults {
-	/** Erg: follows Settings > Customization > Button corners (square by default). */
+	/** erg: follows Settings > Customization > Button corners (square by default). */
 	val Shape: Shape
 		@Composable get() = org.jellyfin.androidtv.ui.composable.item.rememberButtonShape()
 	val ContentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 10.dp)

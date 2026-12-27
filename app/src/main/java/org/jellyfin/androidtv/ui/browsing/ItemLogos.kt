@@ -3,7 +3,7 @@ package org.jellyfin.androidtv.ui.browsing
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
 
-/** Erg: which items show a logo in place of their text title. */
+/** erg: which items show a logo in place of their text title. */
 object ItemLogos {
 	/**
 	 * Episodes and seasons keep their text name: their logo would be the series' logo, which hides

@@ -45,7 +45,7 @@ class CombinedResumeNextUpAdapter(
 
     override fun setRow(row: ListRow) {
         this.row = row
-        // Erg: the base adapter needs the row too, to remove it when there is nothing to show
+        // erg: the base adapter needs the row too, to remove it when there is nothing to show
         super.setRow(row)
     }
 
@@ -147,7 +147,7 @@ class CombinedResumeNextUpAdapter(
         }
 
         replaceAll(baseRowItems)
-        // Erg: like the other home rows, drop the row instead of showing an empty header
+        // erg: like the other home rows, drop the row instead of showing an empty header
         val shownRow = row
         if (baseRowItems.isEmpty() && shownRow != null && rowsAdapter.indexOf(shownRow) >= 0) removeRow()
     }

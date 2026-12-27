@@ -72,7 +72,7 @@ import org.koin.java.KoinJavaComponent
 import timber.log.Timber
 
 /**
- * Erg: Jellyfin's "Identify" (Edit metadata → Identify in the web client). Searches the server's
+ * erg: Jellyfin's "Identify" (Edit metadata → Identify in the web client). Searches the server's
  * metadata providers for a movie or show, then applies the chosen match, which replaces the item's
  * metadata and optionally its images. Needs an administrator account, like the web client.
  */

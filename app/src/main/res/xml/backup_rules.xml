@@ -13,7 +13,7 @@
         <include
             domain="sharedpref"
             path="dev.erg.tv.debug_preferences" />
-        <!-- Erg: remembered audio/subtitle tracks per series -->
+        <!-- erg: remembered audio/subtitle tracks per series -->
         <include
             domain="sharedpref"
             path="track_memory" />
@@ -39,7 +39,7 @@
         <include
             domain="sharedpref"
             path="dev.erg.tv.debug_preferences" />
-        <!-- Erg: remembered audio/subtitle tracks per series -->
+        <!-- erg: remembered audio/subtitle tracks per series -->
         <include
             domain="sharedpref"
             path="track_memory" />

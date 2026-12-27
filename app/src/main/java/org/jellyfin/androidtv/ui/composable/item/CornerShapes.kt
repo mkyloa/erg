@@ -13,7 +13,7 @@ import org.jellyfin.androidtv.preference.constant.CornerStyle
 import org.jellyfin.preference.Preference
 import org.koin.compose.koinInject
 
-/** Erg: the parts of the UI whose corners can be changed in Settings > Customization. */
+/** erg: the parts of the UI whose corners can be changed in Settings > Customization. */
 enum class CornerTarget(
 	val preference: Preference<CornerStyle>,
 	val titleRes: Int,
@@ -39,14 +39,14 @@ fun rememberCornerShape(target: CornerTarget): Shape {
 	return remember(style) { style.toShape() }
 }
 
-/** Erg: the card corner shape picked in Settings > Customization > Card corners. */
+/** erg: the card corner shape picked in Settings > Customization > Card corners. */
 @Composable
 fun rememberCardShape(): Shape = rememberCornerShape(CornerTarget.CARDS)
 
-/** Erg: the home banner corner shape. */
+/** erg: the home banner corner shape. */
 @Composable
 fun rememberBannerShape(): Shape = rememberCornerShape(CornerTarget.BANNER)
 
-/** Erg: the shape of top bar buttons and the banner's buttons. */
+/** erg: the shape of top bar buttons and the banner's buttons. */
 @Composable
 fun rememberButtonShape(): Shape = rememberCornerShape(CornerTarget.BUTTONS)

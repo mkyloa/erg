@@ -167,7 +167,7 @@ dependencies {
 	implementation(libs.androidx.startup)
 	implementation(libs.bundles.androidx.compose)
 
-	// Erg UI (from DUNE)
+	// erg UI (from DUNE)
 	implementation(libs.androidx.compose.material)
 	implementation(libs.androidx.compose.material3)
 	implementation(libs.androidx.tv.material)

@@ -60,7 +60,7 @@ class PositionableListRowPresenter : CustomListRowPresenter {
         super.onBindRowViewHolder(holder, item)
         if (holder is ViewHolder) {
             viewHolder = holder
-            // Erg: no extra left padding here any more. ListRowPresenter resets the row's padding
+            // erg: no extra left padding here any more. ListRowPresenter resets the row's padding
             // whenever selection changes, so this flipped back and forth and re-laid-out the
             // whole list on every row change.
         }

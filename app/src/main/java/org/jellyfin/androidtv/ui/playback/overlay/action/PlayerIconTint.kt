@@ -8,7 +8,7 @@ import androidx.leanback.widget.Action
 import androidx.leanback.widget.PlaybackControlsRow
 
 /**
- * Erg: gives every player control the theme's icon color. Leanback's own actions (play/pause,
+ * erg: gives every player control the theme's icon color. Leanback's own actions (play/pause,
  * rewind, fast forward, skip) come out white, and a few of our icons have white baked in, while the
  * rest follow colorControlNormal. This tints them all with that same color.
  */

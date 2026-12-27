@@ -172,7 +172,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         requireActivity().getWindowManager().getDefaultDisplay().getMetrics(mMetrics);
 
         mRowsFragment = new RowsSupportFragment();
-        // Erg: rows below the screen are built ahead of time
+        // erg: rows below the screen are built ahead of time
         org.jellyfin.androidtv.ui.presentation.RowPrebuildKt.prebuildRows(mRowsFragment);
         getChildFragmentManager().beginTransaction().replace(R.id.rowsFragment, mRowsFragment).commit();
 
@@ -432,12 +432,12 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
 
             // Figure image size
             Double aspect = imageHelper.getValue().getImageAspectRatio(item, false);
-            // Erg: portrait posters fill the header's height (300dp); wide images keep 160dp
+            // erg: portrait posters fill the header's height (300dp); wide images keep 160dp
             posterHeight = Utils.convertDpToPixel(requireContext(), aspect > 1 ? 160 : 300);
 
             mDetailsOverviewRow = new MyDetailsOverviewRow(item);
 
-            // Erg: the poster goes in the picture frame; the logo replaces the text title.
+            // erg: the poster goes in the picture frame; the logo replaces the text title.
             // Episodes and seasons keep their own name as text instead of falling back to the series logo.
             String primaryImageUrl = imageHelper.getValue().getPrimaryImageUrl(mBaseItem, false, null, posterHeight);
             if (item.getType() != BaseItemKind.EPISODE && item.getType() != BaseItemKind.SEASON) {
@@ -841,7 +841,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             mDetailsOverviewRow.addAction(playButton);
 
             // Add External Player button
-            // Erg: only when an external player has been picked in settings; otherwise it's an
+            // erg: only when an external player has been picked in settings; otherwise it's an
             // extra button on every page that hands the video to whatever app claims it
             if (BaseItemExtensionsKt.canPlay(mBaseItem) && mBaseItem.getMediaSources() != null && !mBaseItem.getMediaSources().isEmpty()
                     && externalAppRepository.getValue().getConfiguredExternalPlayerApp(requireContext()) != null) {
@@ -1143,7 +1143,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
 
         }
 
-        // Erg: subtitle search only works for a single video (not series, seasons, music or live TV)
+        // erg: subtitle search only works for a single video (not series, seasons, music or live TV)
         if (BaseItemExtensionsKt.canPlay(mBaseItem) && mBaseItem.getId() != null
                 && mBaseItem.getMediaType() == MediaType.VIDEO
                 && !Boolean.TRUE.equals(mBaseItem.isFolder())
@@ -1160,12 +1160,12 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             mDetailsOverviewRow.addAction(pluginButton);
         }
 
-        // Erg: "N missing seasons" from Seerr, shown once Seerr confirms there are some
-        // Erg: shown once Seerr answers, so it goes last (after More, below): appearing there
+        // erg: "N missing seasons" from Seerr, shown once Seerr confirms there are some
+        // erg: shown once Seerr answers, so it goes last (after More, below): appearing there
         // doesn't move the buttons the user may already be on
         DetailButton seerrButton = FullDetailsFragmentHelperKt.createSeerrMissingSeasonsButton(this, mBaseItem);
 
-        // Erg: Jellyfin's Identify, for administrators on movies and shows
+        // erg: Jellyfin's Identify, for administrators on movies and shows
         if (Identify.isAvailable(mBaseItem)) {
             identifyButton = DetailButton.create(requireContext(), R.drawable.ic_search, getString(R.string.erg_identify), new View.OnClickListener() {
                 @Override
@@ -1222,7 +1222,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
     }
 
     int collapsedOptions = 0;
-    // Erg: how many buttons the row shows before the rest fold into More. Starts at 8 and drops
+    // erg: how many buttons the row shows before the rest fold into More. Starts at 8 and drops
     // when the row reports that its buttons reach under the poster (long labels, extra buttons).
     int buttonBudget = 8;
 
@@ -1243,7 +1243,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
         if (shuffleButton != null) actionsList.add(shuffleButton);
         if (favButton != null) actionsList.add(favButton);
         if (goToSeriesButton != null) actionsList.add(goToSeriesButton);
-        // Erg: only buttons the More menu can stand in for may fold into it. Versions and the
+        // erg: only buttons the More menu can stand in for may fold into it. Versions and the
         // recording buttons have no menu entry, and Previous episode is hidden on purpose on a
         // first episode (folding logic would show it again), so those stay out of this list.
         if (mWatchedToggleButton != null) actionsList.add(mWatchedToggleButton);
@@ -1394,7 +1394,7 @@ public class FullDetailsFragment extends Fragment implements RecordingIndicatorV
             if (updatedItem != null) {
                 mBaseItem = updatedItem;
                 // Refresh the UI with updated item information (e.g. a downloaded subtitle).
-                // Erg: the row kept the old item, and the holder is null once the row is unbound.
+                // erg: the row kept the old item, and the holder is null once the row is unbound.
                 if (mDetailsOverviewRow != null) mDetailsOverviewRow.setItem(updatedItem);
                 rebindActions();
             }

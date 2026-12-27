@@ -39,7 +39,7 @@ private fun rememberLibraries(): List<BaseItemDto> {
 	return libraries
 }
 
-/** Erg: the libraries in the top bar, each with the icon (or name) it shows there. */
+/** erg: the libraries in the top bar, each with the icon (or name) it shows there. */
 @Composable
 fun SettingsLibraryIconsScreen() {
 	val router = LocalRouter.current
@@ -79,7 +79,7 @@ fun SettingsLibraryIconsScreen() {
 	}
 }
 
-/** Erg: pick the top bar icon for one library. */
+/** erg: pick the top bar icon for one library. */
 @Composable
 fun SettingsLibraryIconScreen(libraryId: String) {
 	val router = LocalRouter.current

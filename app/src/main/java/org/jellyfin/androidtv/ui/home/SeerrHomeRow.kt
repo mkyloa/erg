@@ -36,7 +36,7 @@ import org.jellyfin.androidtv.ui.composable.item.rememberCardShape
 import org.jellyfin.androidtv.ui.presentation.CardPresenter
 import org.jellyfin.androidtv.ui.presentation.MutableObjectAdapter
 
-/** Erg: a home row of Seerr titles (not in the library). Selecting one opens its Seerr page. */
+/** erg: a home row of Seerr titles (not in the library). Selecting one opens its Seerr page. */
 class SeerrHomeRow(
 	private val title: String,
 	private val items: List<SeerrResult>,

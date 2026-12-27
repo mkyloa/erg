@@ -45,7 +45,7 @@ object PlaybackInfoOverlay {
 			gravity = Gravity.START
 			val pad = (12 * density).toInt()
 			setPadding(pad, pad, pad, pad)
-			// Erg: the theme's popup color, slightly see-through so the video stays visible
+			// erg: the theme's popup color, slightly see-through so the video stays visible
 			background = GradientDrawable().apply {
 				val popup = org.jellyfin.androidtv.util.Utils.getThemeColor(context, org.jellyfin.androidtv.R.attr.popupMenuBackground)
 				setColor(Color.argb(0xE6, Color.red(popup), Color.green(popup), Color.blue(popup)))

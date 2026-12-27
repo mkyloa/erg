@@ -78,7 +78,7 @@
             app:layout_constraintTop_toBottomOf="@id/item_title_barrier"
             tools:text="Subtitle" />
 
-        <!-- Erg: shown in place of the logo when the item (or its series) has none -->
+        <!-- erg: shown in place of the logo when the item (or its series) has none -->
         <TextView
             android:id="@+id/item_title"
             android:layout_width="0dp"

@@ -38,11 +38,11 @@ import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 /**
- * Checks GitHub releases for a newer Erg and installs it.
+ * Checks GitHub releases for a newer erg and installs it.
  *
  * Only release builds update themselves (debug builds are a different app id). Installation goes
  * through Android's package installer, which shows its own confirmation and refuses APKs that
- * aren't signed with Erg's key.
+ * aren't signed with erg's key.
  */
 class ErgUpdater(private val context: Context) {
 	@Serializable
@@ -73,7 +73,7 @@ class ErgUpdater(private val context: Context) {
 		data object UpToDate : State
 		data class Available(val release: Release) : State
 		data class Downloading(val release: Release, val progress: Float) : State
-		/** The user must allow Erg to install apps; the system settings screen was opened. */
+		/** The user must allow erg to install apps; the system settings screen was opened. */
 		data class NeedsPermission(val release: Release) : State
 		data class Installing(val release: Release) : State
 		data class Error(val message: String) : State
@@ -108,7 +108,7 @@ class ErgUpdater(private val context: Context) {
 		if (!force && !autoCheck) return
 		val now = System.currentTimeMillis()
 		if (!force && now - prefs.getLong(KEY_LAST_CHECK, 0) < CHECK_INTERVAL_MS) return
-		// Erg: don't replace the progress of a running download/install with a check result
+		// erg: don't replace the progress of a running download/install with a check result
 		if (installJob?.isActive == true) return
 
 		_state.value = State.Checking
@@ -148,7 +148,7 @@ class ErgUpdater(private val context: Context) {
 		val request = Request.Builder()
 			.url("https://api.github.com/repos/${BuildConfig.UPDATE_REPOSITORY}/releases/latest")
 			.header("Accept", "application/vnd.github+json")
-			.header("User-Agent", "Erg/${BuildConfig.VERSION_NAME}")
+			.header("User-Agent", "erg/${BuildConfig.VERSION_NAME}")
 			.build()
 		http.newCall(request).execute().use { response ->
 			if (response.code == 404) return@withContext null // no releases yet
@@ -175,7 +175,7 @@ class ErgUpdater(private val context: Context) {
 			} catch (err: ActivityNotFoundException) {
 				// Some TV builds have no per-app "install unknown apps" screen
 				Timber.w(err, "No settings screen for installing unknown apps")
-				_state.value = State.Error("Allow Erg to install unknown apps in the system settings, then try again")
+				_state.value = State.Error("Allow erg to install unknown apps in the system settings, then try again")
 			}
 			return
 		}
@@ -193,8 +193,8 @@ class ErgUpdater(private val context: Context) {
 	}
 
 	/** The installer's verdict, from [UpdateInstallReceiver]; without it the state stays "Installing". */
-	// Erg: Android 10+ silently blocks starting the installer's confirmation from the background,
-	// which left the state on "Installing" for good. Hold it and show it when Erg is back in front.
+	// erg: Android 10+ silently blocks starting the installer's confirmation from the background,
+	// which left the state on "Installing" for good. Hold it and show it when erg is back in front.
 	@Volatile private var pendingConfirmation: Intent? = null
 
 	internal fun onConfirmationNeeded(context: Context, confirm: Intent) {
@@ -207,7 +207,7 @@ class ErgUpdater(private val context: Context) {
 		}
 	}
 
-	/** Shows an install confirmation that arrived while Erg was in the background. */
+	/** Shows an install confirmation that arrived while erg was in the background. */
 	fun showPendingConfirmation(activity: Activity) {
 		val confirm = pendingConfirmation ?: return
 		pendingConfirmation = null
@@ -230,7 +230,7 @@ class ErgUpdater(private val context: Context) {
 		val dir = File(context.cacheDir, "updates").apply { mkdirs() }
 		dir.listFiles()?.forEach { it.delete() }
 		val target = File(dir, asset.name)
-		val request = Request.Builder().url(asset.url).header("User-Agent", "Erg/${BuildConfig.VERSION_NAME}").build()
+		val request = Request.Builder().url(asset.url).header("User-Agent", "erg/${BuildConfig.VERSION_NAME}").build()
 		http.newCall(request).execute().use { response ->
 			if (!response.isSuccessful) throw IllegalStateException("Download failed: HTTP ${response.code}")
 			val body = response.body!!
@@ -301,7 +301,7 @@ class ErgUpdater(private val context: Context) {
 				session.commit(callback.intentSender)
 			}
 		} catch (err: Exception) {
-			// Erg: a session that never commits keeps holding the copied APK's storage
+			// erg: a session that never commits keeps holding the copied APK's storage
 			runCatching { installer.abandonSession(sessionId) }
 			throw err
 		}
@@ -314,13 +314,13 @@ class ErgUpdater(private val context: Context) {
 		private const val CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000L
 
 		/**
-		 * Release notes as plain text for the TV: drops the "Erg x.y.z" title line, markdown headings
+		 * Release notes as plain text for the TV: drops the "erg x.y.z" title line, markdown headings
 		 * and emphasis, links, and GitHub's "by @user in <url>" / "Full Changelog" lines.
 		 */
 		fun readableNotes(body: String?): String? = body
 			?.lines()
 			?.map { it.trim() }
-			?.filterNot { it.startsWith("**Full Changelog**") || it.matches(Regex("^Erg v?\\d.*")) || it.startsWith("<!--") }
+			?.filterNot { it.startsWith("**Full Changelog**") || it.matches(Regex("^erg v?\\d.*", RegexOption.IGNORE_CASE)) || it.startsWith("<!--") }
 			?.map { line ->
 				line.replace(Regex("^#+\\s*"), "")
 					.replace(Regex("^[*-]\\s+"), "• ")
@@ -391,8 +391,8 @@ class UpdateInstallReceiver : BroadcastReceiver(), KoinComponent {
 			}
 			else -> {
 				val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-				if (status == PackageInstaller.STATUS_SUCCESS) Timber.i("Erg update installed")
-				else Timber.w("Erg update failed: status %d %s", status, message)
+				if (status == PackageInstaller.STATUS_SUCCESS) Timber.i("erg update installed")
+				else Timber.w("erg update failed: status %d %s", status, message)
 				updater.onInstallResult(status, message)
 			}
 		}

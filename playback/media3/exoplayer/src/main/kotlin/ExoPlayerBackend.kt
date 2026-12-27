@@ -72,7 +72,7 @@ class ExoPlayerBackend(
 		AssHandler(AssRenderType.OVERLAY_OPEN_GL)
 	}
 
-	// Erg: building the player starts its threads and codecs, so it waits for the first call that
+	// erg: building the player starts its threads and codecs, so it waits for the first call that
 	// needs one. The calls that only reset or read state check exoPlayerLazy first.
 	private val exoPlayerLazy = lazy {
 		val dataSourceFactory = DefaultDataSource.Factory(

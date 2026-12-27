@@ -29,6 +29,8 @@ class ErgUpdaterTest : FunSpec({
 	}
 
 	test("tag notes drop the title line") {
+		ErgUpdater.readableNotes("erg 0.1.3\n\n- Skip this version\n- Pin to home") shouldBe "• Skip this version\n• Pin to home"
+		// Releases up to 0.1.2 were titled with a capital
 		ErgUpdater.readableNotes("Erg 0.1.2\n\n- Skip this version\n- Pin to home") shouldBe "• Skip this version\n• Pin to home"
 		ErgUpdater.readableNotes("") shouldBe null
 		ErgUpdater.readableNotes(null) shouldBe null

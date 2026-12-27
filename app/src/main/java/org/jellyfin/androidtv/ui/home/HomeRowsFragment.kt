@@ -93,10 +93,10 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 	private var currentItem: BaseRowItem? = null
 	private var currentRow: ListRow? = null
 	private var justLoaded = true
-	// Erg: the pinned rows on screen and the setting they were built from, so pin changes show up on return
+	// erg: the pinned rows on screen and the setting they were built from, so pin changes show up on return
 	private var builtPins: String? = null
 	private var pinnedHomeRows: List<Row> = emptyList()
-	// Erg: where pinned rows go when they are rebuilt: before the first curated row, else after the
+	// erg: where pinned rows go when they are rebuilt: before the first curated row, else after the
 	// last row above them. Any of these can remove itself once it loads empty, so keep them all.
 	private var addedCuratedRows: List<Row> = emptyList()
 	private var rowsAbovePinned: List<Row> = emptyList()
@@ -109,7 +109,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 
-		// Erg: rows below the screen are built ahead of time, see prebuildRows
+		// erg: rows below the screen are built ahead of time, see prebuildRows
 		prebuildRows()
 
 		// Create a custom row presenter that keeps headers always visible
@@ -135,7 +135,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 			if (!isActive) return@launch
 
 			Timber.d("Starting parallel loading of ${homesections.size} home sections")
-			// Erg: only fetched when a section needs it, and a failed request leaves that section
+			// erg: only fetched when a section needs it, and a failed request leaves that section
 			// empty instead of failing the whole home load (an unawaited failed async still cancels
 			// this coroutine and reaches the uncaught exception handler)
 			val userViewsDeferred = async(Dispatchers.IO, start = CoroutineStart.LAZY) {
@@ -159,7 +159,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 							val views = userViewsDeferred.await()
 							helper.loadRecentlyAdded(views)
 						}
-						// Erg: the modern home screen shows libraries as tabs in the top bar instead
+						// erg: the modern home screen shows libraries as tabs in the top bar instead
 						HomeSectionType.LIBRARY_TILES_SMALL -> if (classicLayout) HomeFragmentViewsRow(small = false) else null
 						HomeSectionType.LIBRARY_BUTTONS -> if (classicLayout) HomeFragmentViewsRow(small = true) else null
 						HomeSectionType.RESUME -> helper.loadResumeVideoLandscape()
@@ -190,11 +190,11 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 			val sectionLoadTime = System.currentTimeMillis() - startTime
 			Timber.d("Loaded ${rows.size} home sections in parallel in ${sectionLoadTime}ms")
 
-			// Erg: rows the user pinned (collections, playlists, genres, studios)
+			// erg: rows the user pinned (collections, playlists, genres, studios)
 			val pins = userSettingPreferences[userSettingPreferences.pinnedRows]
 			val pinned = PinnedRows.rows(requireContext(), userSettingPreferences, userRepository)
 
-			// Erg curated rows ("genre rows"), shown below the regular sections
+			// erg curated rows ("genre rows"), shown below the regular sections
 			val curated = curatedRows.build()
 
 			// Add sections to layout
@@ -428,7 +428,7 @@ class HomeRowsFragment : RowsSupportFragment(), AudioEventListener, View.OnKeyLi
 				}
 			}
 
-			// Erg: Seerr titles open their Seerr page
+			// erg: Seerr titles open their Seerr page
 			if (item is org.jellyfin.androidtv.seerr.SeerrResult) {
 				navigationRepository.navigate(Destinations.seerrItem(item.id, item.mediaType ?: org.jellyfin.androidtv.seerr.MEDIA_MOVIE))
 				return
@@ -579,7 +579,7 @@ private inner class ItemViewSelectedListener : OnItemViewSelectedListener {
 }
 
 	companion object {
-		/** Erg: refreshes the pinned rows of any home screen showing in [activity] (e.g. after a card menu pin). */
+		/** erg: refreshes the pinned rows of any home screen showing in [activity] (e.g. after a card menu pin). */
 		@JvmStatic
 		fun reloadPinnedRowsIn(activity: androidx.fragment.app.FragmentActivity) {
 			fun visit(manager: androidx.fragment.app.FragmentManager) {

@@ -96,7 +96,7 @@ class BackgroundService(
 
 		// Check if item is set and backgrounds are enabled
 		if (userPreferences[UserPreferences.backdropBehavior] == BackdropBehavior.DISABLED || _preventLoginBackgroundOverride.value) {
-			// Erg: clearBackgrounds() also lifts the login screen's guard, so the server's next update
+			// erg: clearBackgrounds() also lifts the login screen's guard, so the server's next update
 			// (it emits more than once) put the splash back; keep the guard until the screen lifts it
 			val keepGuard = _preventLoginBackgroundOverride.value
 			clearBackgrounds()

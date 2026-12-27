@@ -37,7 +37,7 @@ class SearchFragment : Fragment() {
 		if (result.resultCode == Activity.RESULT_OK) {
 			val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
 			if (!matches.isNullOrEmpty()) {
-				// Erg: goes through the screen so the search box shows it and the results appear;
+				// erg: goes through the screen so the search box shows it and the results appear;
 				// searching in the view model alone left the screen on its empty-query view
 				pendingQuery.value = matches[0]
 			}
@@ -98,7 +98,7 @@ class SearchFragment : Fragment() {
 
 	override fun onPause() {
 		super.onPause()
-		// Erg: without this, one visit to search blocked theme songs until the app restarted
+		// erg: without this, one visit to search blocked theme songs until the app restarted
 		org.jellyfin.androidtv.ui.itemdetail.ThemeSongs.setAnyFragmentActive(false)
 	}
 

@@ -1,32 +1,28 @@
-// Renders Erg brand assets (icon, banner, logo).
+// Renders erg brand assets (icon, banner, logo).
 // Usage: swift tools/brand/render.swift app/src/main/res assets   (or "preview" to write previews to .)
 import AppKit
 import CoreText
 
 let out = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "."
-// Icon background: black, for a pure black-and-white mark
-let navy = CGColor(red: 0, green: 0, blue: 0, alpha: 1)
+// Icon colors: Gruvbox bg0 and fg, the default theme's background and text
+let background = CGColor(red: 0x28 / 255.0, green: 0x28 / 255.0, blue: 0x28 / 255.0, alpha: 1)
+let sand = CGColor(red: 0xEB / 255.0, green: 0xDB / 255.0, blue: 0xB2 / 255.0, alpha: 1)
 let white = CGColor(red: 1, green: 1, blue: 1, alpha: 1)
 
-// The mark: two sand ridges, in a 108x108 adaptive-icon viewport (y down).
-// Keep in sync with app_icon_foreground.xml.
-func ridgeBack() -> CGPath {
-	// Crescent dune, tapering to points at both ends
+// The mark: two dunes as 2px rounded lines on a 24 grid (y down), like the app's icons.
+// Keep in sync with ic_erg.xml and app_icon_foreground.xml.
+func duneBack() -> CGPath {
 	let p = CGMutablePath()
-	p.move(to: CGPoint(x: 22, y: 61))
-	p.addCurve(to: CGPoint(x: 62, y: 41), control1: CGPoint(x: 34, y: 47), control2: CGPoint(x: 50, y: 37))
-	p.addCurve(to: CGPoint(x: 86, y: 58), control1: CGPoint(x: 72, y: 45), control2: CGPoint(x: 78, y: 54))
-	p.addCurve(to: CGPoint(x: 22, y: 61), control1: CGPoint(x: 66, y: 53), control2: CGPoint(x: 42, y: 55))
-	p.closeSubpath()
+	p.move(to: CGPoint(x: 11, y: 8.6))
+	p.addCurve(to: CGPoint(x: 16, y: 7), control1: CGPoint(x: 12.6, y: 7.6), control2: CGPoint(x: 14.4, y: 7))
+	p.addCurve(to: CGPoint(x: 22, y: 11), control1: CGPoint(x: 18.6, y: 7), control2: CGPoint(x: 20.4, y: 8.8))
 	return p
 }
-func ridgeFront() -> CGPath {
+func duneFront() -> CGPath {
 	let p = CGMutablePath()
-	p.move(to: CGPoint(x: 21, y: 72))
-	p.addCurve(to: CGPoint(x: 58, y: 55), control1: CGPoint(x: 32, y: 61), control2: CGPoint(x: 46, y: 53))
-	p.addCurve(to: CGPoint(x: 87, y: 71), control1: CGPoint(x: 70, y: 57), control2: CGPoint(x: 80, y: 65))
-	p.addCurve(to: CGPoint(x: 21, y: 72), control1: CGPoint(x: 66, y: 66), control2: CGPoint(x: 40, y: 66))
-	p.closeSubpath()
+	p.move(to: CGPoint(x: 2, y: 17.5))
+	p.addCurve(to: CGPoint(x: 11.5, y: 11.5), control1: CGPoint(x: 5.5, y: 13.8), control2: CGPoint(x: 8.6, y: 11.5))
+	p.addCurve(to: CGPoint(x: 22, y: 17.5), control1: CGPoint(x: 15, y: 11.5), control2: CGPoint(x: 18.6, y: 14.2))
 	return p
 }
 
@@ -48,7 +44,7 @@ func save(_ ctx: CGContext, _ name: String) {
 	print("wrote \(name) \(ctx.width)x\(ctx.height)")
 }
 
-/// Square launcher icon: navy, rounded, with the mark scaled into it.
+/// Square launcher icon: the mark on the theme background.
 func icon(_ px: Int, _ name: String, rounded: Bool = true) {
 	let ctx = makeContext(px, px)
 	let s = CGFloat(px)
@@ -56,46 +52,52 @@ func icon(_ px: Int, _ name: String, rounded: Bool = true) {
 		ctx.addPath(CGPath(roundedRect: CGRect(x: 0, y: 0, width: s, height: s), cornerWidth: s * 0.18, cornerHeight: s * 0.18, transform: nil))
 		ctx.clip()
 	}
-	ctx.setFillColor(navy); ctx.fill(CGRect(x: 0, y: 0, width: s, height: s))
-	// Map the 108 viewport onto the icon, zooming in on the 66dp safe zone
+	ctx.setFillColor(background); ctx.fill(CGRect(x: 0, y: 0, width: s, height: s))
+	// The adaptive icon places the 24 grid at 2.6x in a 108 viewport (see app_icon_foreground.xml);
+	// map that viewport onto the icon, zooming in on the 76dp a launcher shows
 	let scale = s / 76.0
 	ctx.translateBy(x: -16 * scale, y: -16 * scale)
 	ctx.scaleBy(x: scale, y: scale)
-	ctx.setFillColor(white.copy(alpha: 0.45)!); ctx.addPath(ridgeBack()); ctx.fillPath()
-	ctx.setFillColor(white); ctx.addPath(ridgeFront()); ctx.fillPath()
+	ctx.translateBy(x: 22.8, y: 22.15)
+	ctx.scaleBy(x: 2.6, y: 2.6)
+	ctx.setLineWidth(2); ctx.setLineCap(.round); ctx.setLineJoin(.round)
+	ctx.setStrokeColor(sand.copy(alpha: 0.5)!); ctx.addPath(duneBack()); ctx.strokePath()
+	ctx.setStrokeColor(sand); ctx.addPath(duneFront()); ctx.strokePath()
 	save(ctx, name)
 }
 
-/// Draws "ERG" with wide tracking, centered at (cx, cy), cap height ≈ height.
-func wordmark(_ ctx: CGContext, cx: CGFloat, cy: CGFloat, capHeight: CGFloat, color: CGColor) {
+/// Draws "erg" (always lowercase), centered at (cx, cy), x-height ≈ xHeight. The g's descender
+/// hangs below: the word is centered on its x-height band, nudged up by a third of the descender.
+func wordmark(_ ctx: CGContext, cx: CGFloat, cy: CGFloat, xHeight: CGFloat, color: CGColor) {
 	let fontPath = "/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf"
 	let desc = CTFontManagerCreateFontDescriptorsFromURL(URL(fileURLWithPath: fontPath) as CFURL) as! [CTFontDescriptor]
 	let probe = CTFontCreateWithFontDescriptor(desc[0], 100, nil)
-	let size = 100 * capHeight / CTFontGetCapHeight(probe)
+	let size = 100 * xHeight / CTFontGetXHeight(probe)
 	let font = CTFontCreateWithFontDescriptor(desc[0], size, nil)
+	let tracking = size * 0.08
 	let attrs: [NSAttributedString.Key: Any] = [
 		NSAttributedString.Key(kCTFontAttributeName as String): font,
 		NSAttributedString.Key(kCTForegroundColorAttributeName as String): color,
-		NSAttributedString.Key(kCTKernAttributeName as String): size * 0.12,
+		NSAttributedString.Key(kCTKernAttributeName as String): tracking,
 	]
-	let line = CTLineCreateWithAttributedString(NSAttributedString(string: "ERG", attributes: attrs))
+	let line = CTLineCreateWithAttributedString(NSAttributedString(string: "erg", attributes: attrs))
 	let bounds = CTLineGetImageBounds(line, ctx)
 	ctx.saveGState()
 	// Text draws y-up: undo the flip locally
 	ctx.translateBy(x: 0, y: CGFloat(ctx.height)); ctx.scaleBy(x: 1, y: -1)
 	let yUp = CGFloat(ctx.height) - cy
-	ctx.textPosition = CGPoint(x: cx - bounds.width / 2 - bounds.minX, y: yUp - bounds.height / 2 - bounds.minY)
+	let descender = -bounds.minY
+	ctx.textPosition = CGPoint(x: cx - bounds.width / 2 - bounds.minX, y: yUp - xHeight / 2 + descender / 3)
 	CTLineDraw(line, ctx)
 	ctx.restoreGState()
 }
 
 /// TV launcher banner (16:9): the white wordmark on a transparent background, so it sits on the
 /// launcher's wallpaper like icon-pack banners (Projectivy + Projectify) instead of a black box.
-/// Cap height matches DUNE's banner in those packs.
 func banner(_ w: Int, _ name: String) {
 	let h = w * 9 / 16
 	let ctx = makeContext(w, h)
-	wordmark(ctx, cx: CGFloat(w) / 2, cy: CGFloat(h) / 2, capHeight: CGFloat(h) * 0.40, color: white)
+	wordmark(ctx, cx: CGFloat(w) / 2, cy: CGFloat(h) / 2, xHeight: CGFloat(h) * 0.31, color: white)
 	save(ctx, name)
 }
 
@@ -103,7 +105,7 @@ func banner(_ w: Int, _ name: String) {
 func logo(_ w: Int, _ name: String) {
 	let h = w * 2 / 3
 	let ctx = makeContext(w, h)
-	wordmark(ctx, cx: CGFloat(w) / 2, cy: CGFloat(h) / 2, capHeight: CGFloat(h) * 0.16, color: white)
+	wordmark(ctx, cx: CGFloat(w) / 2, cy: CGFloat(h) / 2, xHeight: CGFloat(h) * 0.135, color: white)
 	save(ctx, name)
 }
 

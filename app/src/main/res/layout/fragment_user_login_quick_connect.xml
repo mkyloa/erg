@@ -45,7 +45,7 @@
         android:privateImeOptions="horizontalAlignment=center"
         android:textDirection="ltr" />
 
-    <!-- Erg: scan to open the server's Quick Connect page with the code filled in -->
+    <!-- erg: scan to open the server's Quick Connect page with the code filled in -->
     <ImageView
         android:id="@+id/quick_connect_qr"
         android:layout_width="180dp"

@@ -9,7 +9,7 @@ enum class AppTheme(
 	/**
 	 * The purple haze theme: deep blue and purple gradient
 	 */
-	/** Gruvbox dark: warm retro palette (Erg default) */
+	/** Gruvbox dark: warm retro palette (erg default) */
 	GRUVBOX(R.string.pref_theme_gruvbox),
 
 	/** Gruvbox with a pure black background, for OLED screens */
