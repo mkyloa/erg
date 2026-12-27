@@ -4,7 +4,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Erg: how far the seek bar moves for each event of a held left/right key.
+ * erg: how far the seek bar moves for each event of a held left/right key.
  *
  * A tap, and the first moment of a hold, move one step at a time, so a nearby scene can be hit
  * exactly. After that the speed ramps up to one that crosses the whole video in [FULL_SWEEP_MS]:

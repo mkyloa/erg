@@ -64,11 +64,11 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		var appTheme = enumPreference("app_theme", AppTheme.GRUVBOX_BLACK)
 
 		/**
-		 * Erg: smaller cards so more fit on screen
+		 * erg: smaller cards so more fit on screen
 		 */
 		var compactLayout = booleanPreference("erg_compact_layout", false)
 
-		/** Erg: corners of poster and thumbnail cards, the home banner, and top bar / banner buttons */
+		/** erg: corners of poster and thumbnail cards, the home banner, and top bar / banner buttons */
 		var cardCorners = enumPreference("erg_card_corners", org.jellyfin.androidtv.preference.constant.CornerStyle.SQUARE)
 		var heroCorners = enumPreference("erg_hero_corners", org.jellyfin.androidtv.preference.constant.CornerStyle.SQUARE)
 		var buttonCorners = enumPreference("erg_button_corners", org.jellyfin.androidtv.preference.constant.CornerStyle.SQUARE)
@@ -400,7 +400,7 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 			defaultValue = mapOf(
 				MediaSegmentType.INTRO to MediaSegmentAction.ASK_TO_SKIP,
 				MediaSegmentType.OUTRO to MediaSegmentAction.ASK_TO_SKIP,
-				// Erg: recaps and next-episode previews get the same offer
+				// erg: recaps and next-episode previews get the same offer
 				MediaSegmentType.RECAP to MediaSegmentAction.ASK_TO_SKIP,
 				MediaSegmentType.PREVIEW to MediaSegmentAction.ASK_TO_SKIP,
 			).toMediaSegmentActionsString()
@@ -465,17 +465,17 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 
 
 		/**
-		 * Player used for video playback (Erg).
+		 * Player used for video playback (erg).
 		 */
 		var videoPlayerEngine = enumPreference("video_player_engine", VideoPlayerEngine.EXOPLAYER)
 
 		/**
-		 * Play YouTube trailers in the app instead of a YouTube app (Erg). Falls back to the app.
+		 * Play YouTube trailers in the app instead of a YouTube app (erg). Falls back to the app.
 		 */
 		var trailersInApp = booleanPreference("erg_trailers_in_app", true)
 
 		/**
-		 * Play Dolby Vision profile 7 as its HDR10 base layer on devices that can't decode it (Erg).
+		 * Play Dolby Vision profile 7 as its HDR10 base layer on devices that can't decode it (erg).
 		 */
 		var doviProfile7Fallback = booleanPreference("dovi_profile7_fallback", true)
 

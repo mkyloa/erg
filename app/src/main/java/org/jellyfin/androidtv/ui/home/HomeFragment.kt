@@ -80,7 +80,7 @@ class HomeFragment : Fragment() {
     private var startingCarouselItem = false
 
     /**
-     * Erg: OK on the banner. A movie starts (or resumes); a series plays its next episode, or opens
+     * erg: OK on the banner. A movie starts (or resumes); a series plays its next episode, or opens
      * its details when there isn't one. Presses while it's starting are ignored, and a failed request
      * says so instead of crashing.
      */
@@ -212,7 +212,7 @@ class HomeFragment : Fragment() {
         super.onResume()
         isReadyForInteraction = true
 
-        // Erg: stay paused while the hero is collapsed (hidden); it unpauses when the hero returns
+        // erg: stay paused while the hero is collapsed (hidden); it unpauses when the hero returns
         _isCarouselPaused.value = heroCollapsed
 
         refreshBackgroundState()
@@ -247,7 +247,7 @@ class HomeFragment : Fragment() {
 
         if (!useClassicLayout) setupHeroCollapse()
 
-        // Erg: Back from deep in the rows first returns to the top; from the top it leaves as before.
+        // erg: Back from deep in the rows first returns to the top; from the top it leaves as before.
         // Tied to the view, which goes away when another screen replaces home.
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -264,7 +264,7 @@ class HomeFragment : Fragment() {
             }
         })
 
-        // Erg: settings open as an overlay on top of home, so home is never paused or resumed
+        // erg: settings open as an overlay on top of home, so home is never paused or resumed
         // around them. Apply what may have changed there (pinned rows, carousel options) on close.
         viewLifecycleOwner.lifecycleScope.launch {
             var wasVisible = false
@@ -313,7 +313,7 @@ class HomeFragment : Fragment() {
         navigationRepository.navigate(Destinations.liveTvGuide)
     }
 }
-            // Erg: this toolbar only lives on home; navigating to home again pushed another home
+            // erg: this toolbar only lives on home; navigating to home again pushed another home
             // screen onto the back stack. Scroll back to the top instead.
             val libraryAction = { scrollHomeToTop() }
 
@@ -378,7 +378,7 @@ class HomeFragment : Fragment() {
                             } catch (e: Exception) {
                             }
                         },
-                        // Erg: OK starts (or resumes) it, like the banner's Watch now button says;
+                        // erg: OK starts (or resumes) it, like the banner's Watch now button says;
                         // holding OK, Menu or Info opens the details
                         onItemPlay = { item -> playCarouselItem(item) },
                         isPaused = isCarouselPaused,
@@ -407,7 +407,7 @@ class HomeFragment : Fragment() {
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        // Erg: nothing to feature (a new server, or everything watched): say what
+                        // erg: nothing to feature (a new server, or everything watched): say what
                         // goes here and offer the next steps instead of a dead end
                         val seerrConfigured = androidx.compose.runtime.remember { koinSeerrConfigured() }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -512,7 +512,7 @@ class HomeFragment : Fragment() {
         }
     }
 
-    // Erg: the hero takes half the screen, leaving room for one row. Once focus moves past the
+    // erg: the hero takes half the screen, leaving room for one row. Once focus moves past the
     // first row it slides away and the rows take the space; back on the first row it returns.
     private var heroCollapsed = false
     private var expandedRowsHeight = 0

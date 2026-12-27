@@ -106,7 +106,7 @@ fun ItemListFragment.getPlaylist(
 				}
 			}
 
-			// Erg: only a playlist is sorted here, and not in its own order. Other lists come sorted
+			// erg: only a playlist is sorted here, and not in its own order. Other lists come sorted
 			// from the server: re-sorting an album by display title lost its disc and track order.
 			val sortedResult = if (item.type == BaseItemKind.PLAYLIST && sortBy != ItemSortBy.DEFAULT && result.isNotEmpty()) {
 				sortPlaylistItems(result, sortBy, sortOrder)
@@ -164,7 +164,7 @@ fun ItemListFragment.getPlaylistBatch(
 					}
 				}
 
-				// Erg: a failed request (network, server) here was uncaught and crashed the app
+				// erg: a failed request (network, server) here was uncaught and crashed the app
 				else -> try {
 					api.itemsApi.getItems(
 						parentId = item.id,

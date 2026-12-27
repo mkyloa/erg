@@ -483,7 +483,7 @@ class SeerrDiscoverViewModel(
 	private suspend fun loadRequestsPage(id: Int, reset: Boolean) {
 		val requests = _stack.value.firstOrNull { it.id == id }?.state as? SeerrDetailState.Requests ?: return
 		val tab = requests.tab
-		// Erg: page on what Seerr returned, not on what's shown: resolve() drops requests without
+		// erg: page on what Seerr returned, not on what's shown: resolve() drops requests without
 		// media, which made the offset drift and refetch or skip requests
 		val skip = if (reset) 0 else requests.fetched
 		val userId = seerr.signedInUser.value?.id

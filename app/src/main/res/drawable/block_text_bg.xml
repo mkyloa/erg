@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Erg: guide badges (rating, HD, repeat) in the theme's highlight color -->
+<!-- erg: guide badges (rating, HD, repeat) in the theme's highlight color -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <corners android:radius="?attr/buttonRounding" />

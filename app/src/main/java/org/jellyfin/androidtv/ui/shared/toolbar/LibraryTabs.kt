@@ -27,11 +27,11 @@ import org.jellyfin.sdk.model.api.BaseItemDto
 import org.koin.compose.koinInject
 import timber.log.Timber
 
-/** Erg: at most this many libraries get a tab; the top bar has a fixed height and limited width. */
+/** erg: at most this many libraries get a tab; the top bar has a fixed height and limited width. */
 private const val MAX_LIBRARY_TABS = 5
 
 /**
- * Erg: one tab per library (Movies, Shows, Collections, ...) in the home top bar: an icon button
+ * erg: one tab per library (Movies, Shows, Collections, ...) in the home top bar: an icon button
  * like the rest of the bar, or a text tab when the library has no icon (see [LibraryIcons]).
  * Replaces the library row that used to sit under the hero on the modern home screen.
  */
@@ -56,7 +56,7 @@ fun LibraryTabs() {
 		val name = library.name.orEmpty()
 		val onClick = { itemLauncher.launchUserView(library) }
 		val icon = icons[library.id.toString()]
-		// Erg: an icon makes it a regular top bar button (label on focus); otherwise a text tab
+		// erg: an icon makes it a regular top bar button (label on focus); otherwise a text tab
 		if (icon != null) ToolbarButton(icon = icon, label = name, onClick = onClick)
 		else LibraryTab(name = name, onClick = onClick)
 	}

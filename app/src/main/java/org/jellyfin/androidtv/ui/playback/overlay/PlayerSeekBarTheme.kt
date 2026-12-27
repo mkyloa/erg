@@ -10,7 +10,7 @@ import org.jellyfin.androidtv.R
 import timber.log.Timber
 
 /**
- * Erg: leanback's seek bar draws its knob in plain white and its unplayed track in grey, with no
+ * erg: leanback's seek bar draws its knob in plain white and its unplayed track in grey, with no
  * API to change them (only the played and buffered parts follow the theme). Repaint both from the
  * theme: the knob in focusBorderColor, the track in progressBackground. The fields are kept from
  * minification in proguard-rules.pro; if they can't be reached the bar keeps leanback's colors.

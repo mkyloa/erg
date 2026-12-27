@@ -23,11 +23,11 @@ data class Shapes(
 	val extraLarge: CornerBasedShape = ShapeDefaults.ExtraLarge,
 )
 
-/** Erg: all square, used while the card corner setting is Square (the default). */
+/** erg: all square, used while the card corner setting is Square (the default). */
 private val SquareShapes = RoundedCornerShape(0.dp).let { Shapes(it, it, it, it, it) }
 
 /**
- * Erg: panels, settings rows, popovers and dialogs follow Settings > Customization > Card corners:
+ * erg: panels, settings rows, popovers and dialogs follow Settings > Customization > Card corners:
  * square when cards are square, the original rounded set otherwise.
  */
 internal fun currentAppShapes(): Shapes {

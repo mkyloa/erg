@@ -47,7 +47,7 @@ fun SettingsPlaybackScreen() {
 			ListButton(
 				leadingContent = { Icon(painterResource(R.drawable.ic_tv_play), contentDescription = null) },
 				headingContent = { Text(stringResource(R.string.playback_video_player)) },
-				// Erg: name the app that plays video, so this row reads differently from "Player engine"
+				// erg: name the app that plays video, so this row reads differently from "Player engine"
 				captionContent = {
 					val externalName = remember(context) {
 						externalAppRepository.getCurrentExternalPlayerApp(context)?.loadLabel(context.packageManager)?.toString()
@@ -73,7 +73,7 @@ fun SettingsPlaybackScreen() {
 		}
 
 
-		// Erg: choose the engine for the built-in player (mpv needs Android 8.0+)
+		// erg: choose the engine for the built-in player (mpv needs Android 8.0+)
 		if (org.jellyfin.androidtv.ui.playback.mpv.MpvSupport.isSupported) item {
 			val engine by org.jellyfin.androidtv.ui.settings.compat.rememberPreference(userPreferences, UserPreferences.videoPlayerEngine)
 			ListButton(

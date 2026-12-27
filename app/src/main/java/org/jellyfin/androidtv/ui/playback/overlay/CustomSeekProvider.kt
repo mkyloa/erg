@@ -63,7 +63,7 @@ class CustomSeekProvider(
 
 	private var cachedPlaceholderThumbnail: Bitmap? = null
 
-	// Erg: the server stores thumbnails as sheets of many tiles. Loading a thumbnail used to decode
+	// erg: the server stores thumbnails as sheets of many tiles. Loading a thumbnail used to decode
 	// its whole sheet for that one tile, which can't keep up with scrubbing. A sheet is decoded once
 	// and kept instead, so every other thumbnail on it is there at once. Used on the main thread only.
 	@Suppress("MagicNumber")
@@ -141,7 +141,7 @@ class CustomSeekProvider(
 	}
 
 	/**
-	 * Erg: keeps the sheet for the position that is playing loaded, so that the thumbnails are
+	 * erg: keeps the sheet for the position that is playing loaded, so that the thumbnails are
 	 * there with the first press. Without it they'd come a moment later, after loading the sheet.
 	 * Called with every progress update, which makes it one sheet in memory while a video plays.
 	 */

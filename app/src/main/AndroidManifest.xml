@@ -137,7 +137,7 @@
             android:windowSoftInputMode="adjustNothing" />
 
         <activity android:name=".ui.playback.ExternalPlayerActivity" />
-        <!-- Erg: YouTube trailers played in the app -->
+        <!-- erg: YouTube trailers played in the app -->
         <activity
             android:name=".ui.trailer.TrailerPlayerActivity"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize"

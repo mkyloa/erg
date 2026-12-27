@@ -300,7 +300,7 @@ private fun CardViewHolderContent(
 	val aspectRatio = displayConfig.aspectRatio.takeIf { it >= 0.1f }
 		?: image?.aspectRatio?.takeIf { it >= 0.1f } ?: 1f
 
-	// Erg: compact layout shrinks every card by the same factor
+	// erg: compact layout shrinks every card by the same factor
 	val userPreferences = koinInject<org.jellyfin.androidtv.preference.UserPreferences>()
 	val scale = remember(userPreferences) {
 		if (userPreferences[org.jellyfin.androidtv.preference.UserPreferences.compactLayout]) COMPACT_CARD_SCALE else 1f
@@ -314,14 +314,14 @@ private fun CardViewHolderContent(
 	val usePreview = displayConfig.overrideShowInfo ?: showInfo
 	val cardShape = org.jellyfin.androidtv.ui.composable.item.rememberCardShape()
 
-	// Erg focus ring: fades in/out instead of snapping
+	// erg focus ring: fades in/out instead of snapping
 	val ringAlpha by androidx.compose.animation.core.animateFloatAsState(
 		targetValue = if (focused) 1f else 0f,
 		animationSpec = androidx.compose.animation.core.tween(120),
 		label = "card-focus-ring",
 	)
 
-	// Erg: the url of the image that currently covers the whole card with opaque pixels, if any.
+	// erg: the url of the image that currently covers the whole card with opaque pixels, if any.
 	// Holders are recycled, so this is compared with the url being shown rather than reset.
 	val coveringUrl = remember { mutableStateOf<String?>(null) }
 	val scaleType = displayConfig.scaleType ?: ImageView.ScaleType.CENTER_CROP
@@ -403,7 +403,7 @@ private fun CardViewHolderContent(
 			shape = cardShape,
 			modifier = Modifier
 				.size(size)
-				// Erg: flat cards, white focus ring instead of zoom/dim
+				// erg: flat cards, white focus ring instead of zoom/dim
 				.then(if (ringAlpha > 0f) Modifier.border(2.dp, JellyfinTheme.colorScheme.onBackground.copy(alpha = ringAlpha), cardShape) else Modifier)
 		)
 	}

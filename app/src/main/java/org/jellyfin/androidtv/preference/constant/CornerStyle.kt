@@ -3,7 +3,7 @@ package org.jellyfin.androidtv.preference.constant
 import org.jellyfin.androidtv.R
 import org.jellyfin.preference.PreferenceEnum
 
-/** Erg: corner style for cards, the home banner and buttons. [ROUND] means fully rounded ends. */
+/** erg: corner style for cards, the home banner and buttons. [ROUND] means fully rounded ends. */
 enum class CornerStyle(
 	override val nameRes: Int,
 	val radiusDp: Int,

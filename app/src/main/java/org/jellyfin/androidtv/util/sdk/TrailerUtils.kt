@@ -37,7 +37,7 @@ object TrailerUtils {
 			component != null && component.packageName != FRAMEWORK_STUB_PACKAGE
 		}
 
-	// Erg: YouTube apps that take watch links, best first. SmartTube is ad-free, so it wins when
+	// erg: YouTube apps that take watch links, best first. SmartTube is ad-free, so it wins when
 	// both are installed; Android TV's YouTube often doesn't claim plain links unless asked directly.
 	private val YOUTUBE_PACKAGES = listOf(
 		"org.smarttube.stable",
@@ -64,18 +64,18 @@ object TrailerUtils {
 		return component != null && component.packageName != FRAMEWORK_STUB_PACKAGE && tryStart(generic)
 	}
 
-	/** Erg: whether YouTube trailers play in the app (Settings > Playback). */
+	/** erg: whether YouTube trailers play in the app (Settings > Playback). */
 	private fun inApp() = org.koin.java.KoinJavaComponent.get<org.jellyfin.androidtv.preference.UserPreferences>(
 		org.jellyfin.androidtv.preference.UserPreferences::class.java,
 	)[org.jellyfin.androidtv.preference.UserPreferences.trailersInApp]
 
-	/** Erg: the YouTube id of [item]'s first YouTube trailer, when those play in the app. */
+	/** erg: the YouTube id of [item]'s first YouTube trailer, when those play in the app. */
 	@JvmStatic
 	fun inAppTrailerId(item: BaseItemDto): String? = if (!inApp()) null else item.remoteTrailers.orEmpty()
 		.firstNotNullOfOrNull { org.jellyfin.androidtv.ui.trailer.YouTubeTrailers.videoId(it.url) }
 
 	/**
-	 * Erg: plays a YouTube trailer by id, in the app when that's on (it falls back to a YouTube app
+	 * erg: plays a YouTube trailer by id, in the app when that's on (it falls back to a YouTube app
 	 * by itself), otherwise in a YouTube app. Returns false when nothing could take it.
 	 */
 	@JvmStatic
@@ -92,7 +92,7 @@ object TrailerUtils {
 		// Local trailer
 		if (item.localTrailerCount != null && item.localTrailerCount!! > 0) return true
 
-		// Erg: a YouTube trailer plays in the app, even with no YouTube app installed
+		// erg: a YouTube trailer plays in the app, even with no YouTube app installed
 		if (inAppTrailerId(item) != null) return true
 
 		// External trailer

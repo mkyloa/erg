@@ -63,7 +63,7 @@ fun PlaybackController.disableDefaultSubtitles() {
 @OptIn(UnstableApi::class)
 @JvmOverloads
 fun PlaybackController.setSubtitleIndex(index: Int, force: Boolean = false) {
-	// Erg: remote "set subtitle" commands can arrive after playback ended, when the fragment is
+	// erg: remote "set subtitle" commands can arrive after playback ended, when the fragment is
 	// gone; fragment.inject below then threw a NullPointerException
 	if (fragment == null || currentlyPlayingItem == null || !hasInitializedVideoManager()) return
 
@@ -72,7 +72,7 @@ fun PlaybackController.setSubtitleIndex(index: Int, force: Boolean = false) {
 	// Already using this subtitle index
 	if (mCurrentOptions.subtitleStreamIndex == index && !force) return
 
-	// Erg: the regular subtitle takes over a track that was the second one
+	// erg: the regular subtitle takes over a track that was the second one
 	if (index >= 0 && index == mSecondSubtitleIndex) setSecondSubtitleIndex(-1)
 
 	// Save subtitle language preference for restoration after NextUp screen
@@ -207,7 +207,7 @@ private fun PlaybackController.findSubtitleGroup(stream: MediaStream, deliveryMe
 }
 
 /**
- * Erg: shows a second subtitle (-1 for none) at the top of the screen, together with the regular one.
+ * erg: shows a second subtitle (-1 for none) at the top of the screen, together with the regular one.
  *
  * @return false when the current stream doesn't carry that subtitle, e.g. because it was left out of a transcode
  */
@@ -223,7 +223,7 @@ fun PlaybackController.setSecondSubtitleIndex(index: Int): Boolean {
 	return false
 }
 
-/** Erg: selects the current second subtitle in the player, which forgets it with each new stream. */
+/** erg: selects the current second subtitle in the player, which forgets it with each new stream. */
 @OptIn(UnstableApi::class)
 fun PlaybackController.applySecondSubtitle(): Boolean {
 	val index = mSecondSubtitleIndex
@@ -312,11 +312,11 @@ fun PlaybackController.rememberSubtitleChoice(index: Int) {
 	val stream = if (index < 0) null else currentMediaSource?.mediaStreams?.firstOrNull { it.type == MediaStreamType.SUBTITLE && it.index == index }
 	if (index >= 0 && stream == null) return
 	trackMemory.rememberSubtitle(item, stream)
-	// Erg: a track can't be both, see setSubtitleIndex
+	// erg: a track can't be both, see setSubtitleIndex
 	if (index >= 0 && index == mSecondSubtitleIndex) trackMemory.rememberSecondSubtitle(item, null)
 }
 
-/** Erg: remembers the second subtitle the user picked (-1 = none) for this series. */
+/** erg: remembers the second subtitle the user picked (-1 = none) for this series. */
 fun PlaybackController.rememberSecondSubtitleChoice(index: Int) {
 	val item = currentlyPlayingItem ?: return
 	val trackMemory = KoinJavaComponent.get<TrackMemory>(TrackMemory::class.java)

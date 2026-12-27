@@ -130,7 +130,7 @@ fun createDeviceProfile(
 	userHEVCLevel: Int?,
 	forceEnabledHdr: Set<VideoRangeType>,
 	forceDisabledHdr: Set<VideoRangeType>,
-	// Erg: profile 7 plays as HDR10 base layer, so it can be direct played
+	// erg: profile 7 plays as HDR10 base layer, so it can be direct played
 	doviProfile7Fallback: Boolean = false,
 ) = buildDeviceProfile {
 	val allowedAudioCodecs = when {
@@ -489,7 +489,7 @@ fun createDeviceProfile(
 		add(VideoRangeType.DOVI_INVALID)
 
 		if (!supportsHevcDolbyVisionEL) {
-			// Erg: with the base-layer fallback, profile 7 direct plays as HDR10
+			// erg: with the base-layer fallback, profile 7 direct plays as HDR10
 			if (!doviProfile7Fallback && (
 				!KnownDefects.unreportedDoviProfile7Support ||
 				!supportsHevcDolbyVision ||

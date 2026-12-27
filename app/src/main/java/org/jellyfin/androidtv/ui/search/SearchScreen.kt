@@ -25,9 +25,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -98,7 +95,7 @@ fun SearchScreen(
 	var lastOpenedId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
 	val returnFocus = remember { FocusRequester() }
 	val navigation = org.koin.compose.koinInject<org.jellyfin.androidtv.ui.navigation.NavigationRepository>()
-	// Erg: Seerr titles open their Discover page; the key brings focus back to the poster afterwards
+	// erg: Seerr titles open their Discover page; the key brings focus back to the poster afterwards
 	val openSeerr: (org.jellyfin.androidtv.seerr.SeerrResult) -> Unit = { item ->
 		lastOpenedId = seerrKey(item)
 		item.mediaType?.let { navigation.navigate(org.jellyfin.androidtv.ui.navigation.Destinations.seerrItem(item.id, it)) }
@@ -141,7 +138,7 @@ fun SearchScreen(
 		}
 	}
 
-	// Erg: a voice or system search query replaces what's in the box and searches right away
+	// erg: a voice or system search query replaces what's in the box and searches right away
 	LaunchedEffect(externalQuery) {
 		val external = externalQuery ?: return@LaunchedEffect
 		query = external
@@ -261,7 +258,7 @@ fun SearchScreen(
 					isFocused = isClearButtonFocused
 				) {
 					Icon(
-						Icons.Default.Close,
+						painterResource(R.drawable.ic_close),
 						contentDescription = stringResource(R.string.lbl_cancel),
 						tint = if (isClearButtonFocused) org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.onHighlight else org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.text,
 						modifier = Modifier.size(24.dp)
@@ -313,14 +310,14 @@ fun SearchScreen(
 					.weight(1f),
 				contentAlignment = Alignment.Center
 			) {
-				// Erg: a search that failed (server or Seerr unreachable) isn't "no results"
+				// erg: a search that failed (server or Seerr unreachable) isn't "no results"
 				val failed = libraryFailed || seerrFailed
 				Column(
 					horizontalAlignment = Alignment.CenterHorizontally,
 					verticalArrangement = Arrangement.spacedBy(8.dp)
 				) {
 					Icon(
-						Icons.Default.Search,
+						painterResource(R.drawable.ic_search),
 						contentDescription = null,
 						tint = org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.textMuted,
 						modifier = Modifier.size(64.dp)
@@ -354,7 +351,7 @@ fun SearchScreen(
 		}
 
 		if (query.isEmpty() && trending.isNotEmpty()) {
-			// Erg: something to browse before typing; these are requestable from their Discover page
+			// erg: something to browse before typing; these are requestable from their Discover page
 			Column(
 				modifier = Modifier
 					.fillMaxWidth()
@@ -381,7 +378,7 @@ fun SearchScreen(
 					verticalArrangement = Arrangement.spacedBy(8.dp)
 				) {
 					Icon(
-						Icons.Default.Search,
+						painterResource(R.drawable.ic_search),
 						contentDescription = null,
 						tint = org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.textMuted,
 						modifier = Modifier.size(64.dp)
@@ -446,9 +443,14 @@ private fun TVSearchFieldWithKeyboard(
 		},
 		leadingIcon = {
 			Icon(
-				Icons.Default.Search,
+				painterResource(R.drawable.ic_search),
 				contentDescription = stringResource(R.string.lbl_search_hint),
-				tint = if (isFocused) org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.text else org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.textMuted
+				tint = if (isFocused) {
+					org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.text
+				} else {
+					org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.textMuted
+				},
+				modifier = Modifier.size(24.dp)
 			)
 		},
 		colors = OutlinedTextFieldDefaults.colors(
@@ -526,7 +528,7 @@ private fun SearchResultsList(
 	modifier: Modifier = Modifier
 ) {
 
-	// Erg: bring the row of the result opened last into view, so its card exists to take focus;
+	// erg: bring the row of the result opened last into view, so its card exists to take focus;
 	// one further down the list wasn't composed, and focus fell back to the search box
 	val listState = androidx.compose.foundation.lazy.rememberLazyListState()
 	LaunchedEffect(returnId, results, seerrResults) {
@@ -554,7 +556,7 @@ private fun SearchResultsList(
 			)
 		}
 
-		// Erg: after the library's results, what Seerr has that the library does not
+		// erg: after the library's results, what Seerr has that the library does not
 		if (seerrResults.isNotEmpty()) item(key = "seerr") {
 			SeerrResultRow(
 				title = stringResource(R.string.search_not_in_library),

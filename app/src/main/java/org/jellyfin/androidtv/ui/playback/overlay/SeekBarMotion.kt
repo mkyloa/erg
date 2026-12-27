@@ -8,7 +8,7 @@ import androidx.leanback.widget.SeekBar
 import kotlin.math.roundToInt
 
 /**
- * Erg: makes leanback's seek bar answer the remote while scrubbing. On its own the bar jumps to
+ * erg: makes leanback's seek bar answer the remote while scrubbing. On its own the bar jumps to
  * each new position, which for one step of a long film is a pixel or two, so a press can go
  * unseen. Here the knob swells for as long as left or right is down, as if it were held, and
  * glides to each new position instead of jumping there.

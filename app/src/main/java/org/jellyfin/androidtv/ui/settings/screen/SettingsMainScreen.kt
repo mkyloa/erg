@@ -23,7 +23,7 @@ fun SettingsMainScreen() {
 	SettingsColumn {
 		item {
 			ListSection(
-				overlineContent = { Text(stringResource(R.string.app_name).uppercase()) },
+				overlineContent = { Text(stringResource(R.string.app_name)) },
 				headingContent = { Text(stringResource(R.string.settings)) },
 				captionContent = { Text(stringResource(R.string.settings_description)) },
 			)
@@ -38,7 +38,7 @@ fun SettingsMainScreen() {
 			)
 		}
 
-		// Erg: the home screen (rows, pinned rows, carousel) was the last entry under Customization
+		// erg: the home screen (rows, pinned rows, carousel) was the last entry under Customization
 		item {
 			ListButton(
 				leadingContent = { Icon(painterResource(R.drawable.ic_house), contentDescription = null) },
@@ -107,7 +107,7 @@ fun SettingsMainScreen() {
 
 		item {
 			ListButton(
-				leadingContent = { Icon(painterResource(R.drawable.ic_jellyfin), contentDescription = null) },
+				leadingContent = { Icon(painterResource(R.drawable.ic_erg), contentDescription = null) },
 				headingContent = { Text(stringResource(R.string.pref_about_title)) },
 				onClick = { router.push(Routes.ABOUT) },
 				modifier = Modifier.focusKey(Routes.ABOUT),

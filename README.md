@@ -1,19 +1,19 @@
 <p align="center">
-  <img src="app/src/main/res/mipmap-xxxhdpi/app_banner.png" alt="Erg" width="480">
+  <img src="app/src/main/res/mipmap-xxxhdpi/app_banner.png" alt="erg" width="480">
 </p>
 
-# Erg
+# erg
 
 A minimal Android TV client for [Jellyfin](https://jellyfin.org), with built-in [Seerr](https://github.com/seerr-team/seerr) requests.
 
 > [!NOTE]
-> Erg is an unofficial client. It is not affiliated with or endorsed by the Jellyfin project.
+> erg is an unofficial client. It is not affiliated with or endorsed by the Jellyfin project.
 
 ## What it is
 
-Erg is the official [Jellyfin for Android TV](https://github.com/jellyfin/jellyfin-androidtv) app (currently based on **v0.20.0**) with the visual style of [DUNE](https://github.com/Sam42a/DUNE) re-applied on top. DUNE was a much-loved fork with a clean, minimalist look that has since been archived; Erg keeps that look alive on a current, maintained base.
+erg is the official [Jellyfin for Android TV](https://github.com/jellyfin/jellyfin-androidtv) app (currently based on **v0.20.0**) with the visual style of [DUNE](https://github.com/Sam42a/DUNE) re-applied on top. DUNE was a much-loved fork with a clean, minimalist look that has since been archived; erg keeps that look alive on a current, maintained base.
 
-Starting from upstream rather than from DUNE means Erg keeps the official app's player, codec handling, server sync and fixes, and can keep merging new upstream releases.
+Starting from upstream rather than from DUNE means erg keeps the official app's player, codec handling, server sync and fixes, and can keep merging new upstream releases.
 
 ## Features
 
@@ -38,26 +38,40 @@ Starting from upstream rather than from DUNE means Erg keeps the official app's 
 - Audio and subtitle choices are remembered per series and per user, matched by language plus forced / SDH / commentary, so the next episode picks the same kind of track
 - Left and right scrub right away, with thumbnails if the server has trickplay images. Tap for one step, hold to pick up speed until the whole film is a few seconds away; playback continues by itself when you stop
 - Two subtitles at once: pick a **Second subtitle** in the subtitle menu and it shows at the top of the screen, remembered per series like the first
-- Leave for the TV's home screen mid-video and Erg opens back into it, where you left off
-- YouTube trailers (on details pages and in Seerr) play in Erg, up to 1080p; if YouTube can't be read they open in a YouTube app as before. Turn off in **Settings → Playback → Play trailers in Erg**
+- Leave for the TV's home screen mid-video and erg opens back into it, where you left off
+- YouTube trailers (on details pages and in Seerr) play in erg, up to 1080p; if YouTube can't be read they open in a YouTube app as before. Turn off in **Settings → Playback → Play trailers in erg**
 
 **Polish**
 - Crossfading carousel, animated focus states, and loading skeletons instead of spinners
 
 ## Install
 
-Erg installs alongside the official Jellyfin app and DUNE (package `dev.erg.tv`).
+erg isn't in an app store, so you install the APK yourself once; after that it updates itself. It installs alongside the official Jellyfin app and DUNE (package `dev.erg.tv`).
 
-Download `erg-vX.Y.Z.apk` from [Releases](https://github.com/mkyloa/erg/releases), or build it yourself, then sideload it:
+The newest release is always at this address:
+
+```
+https://github.com/mkyloa/erg/releases/latest/download/erg.apk
+```
+
+Use whichever way is easiest. The first time, Android asks you to allow the app doing the installing (Downloader, the file manager) to install unknown apps.
+
+**On the TV, no computer needed.** Install the Downloader app (by AFTVnews) from the TV's app store, type the address above into it, and choose **Install** when the download finishes.
+
+**From a USB stick.** Download the APK on a computer, copy it to a USB stick, plug the stick into the TV and open the file with a file manager app.
+
+**With adb,** from a computer on the same network, with network debugging turned on in the TV's developer options:
 
 ```sh
 adb connect <tv-ip>
-adb install erg-*.apk
+adb install erg.apk
 ```
+
+Older versions are on the [Releases](https://github.com/mkyloa/erg/releases) page as `erg-vX.Y.Z.apk`. You can also build the APK yourself, see [Building](#building).
 
 Seerr is optional: set it up in **Settings → Seerr**.
 
-Release builds check this repository's releases and offer updates (**Settings → Updates**). Android asks once to allow Erg to install apps, and confirms each update.
+Release builds check this repository's releases and offer updates (**Settings → Updates**). Android asks once to allow erg to install apps, and confirms each update.
 
 ## Building
 
@@ -84,13 +98,15 @@ Versions follow [Semantic Versioning](https://semver.org): `vMAJOR.MINOR.PATCH`.
 | A new feature, setting or screen | MINOR, PATCH back to 0 | `v0.2.7` → `v0.3.0` |
 | A change that breaks existing installs: settings or sign-ins are lost, a feature is removed, or a newer server is required | MAJOR, the rest back to 0 | `v0.3.0` → `v1.0.0` |
 
-A suffix such as `v0.3.0-rc.1` publishes a pre-release, which the in-app updater skips. Each part must stay below 100, because the Android version code is built from them.
+Each release carries the APK twice: as `erg-vX.Y.Z.apk`, and the same file as `erg.apk`, which the install address above points at.
+
+A suffix such as `v0.3.0-rc.1` publishes a pre-release, which the in-app updater and the install address both skip. Each part must stay below 100, because the Android version code is built from them.
 
 The signing key lives outside the repo in `~/.config/erg/` and as Actions secrets (`KEYSTORE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`). Keep a backup: without it, updates can't install over existing installs. To build a signed APK locally: `tools/release-local.sh 1.0.0`.
 
 ## Keeping up with upstream
 
-The `main` branch tracks the upstream release Erg is based on; `erg` carries Erg's changes. To move to a newer upstream release, merge its tag into `erg`:
+The `main` branch tracks the upstream release erg is based on; `erg` carries erg's changes. To move to a newer upstream release, merge its tag into `erg`:
 
 ```sh
 git remote add upstream https://github.com/jellyfin/jellyfin-androidtv.git   # first time only
@@ -101,14 +117,15 @@ git merge v0.21.0   # example
 ## Credits
 
 - [Jellyfin for Android TV](https://github.com/jellyfin/jellyfin-androidtv) by the Jellyfin contributors: the foundation of this app
-- [DUNE](https://github.com/Sam42a/DUNE) by Sam42a: the visual design Erg carries forward
-- [Seerr](https://github.com/seerr-team/seerr): the request server Erg integrates with
+- [DUNE](https://github.com/Sam42a/DUNE) by Sam42a: the visual design erg carries forward
+- [Seerr](https://github.com/seerr-team/seerr): the request server erg integrates with
 - [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor): reads YouTube trailers so they play in the app
+- [Lucide](https://lucide.dev) (ISC): the in-app icons follow its 24px grid and 2px rounded line, and many are its glyphs
 
 ## License
 
 GPL-2.0, like the projects it builds on. See [LICENSE](LICENSE).
 
-The mpv engine uses [libmpv-android](https://github.com/jarnedemeulemeester/libmpv-android). Its wrapper code is MIT, but the published package (with the bundled mpv/FFmpeg binaries) declares GPL-3.0-or-later. Upstream does not say whether its GPL-2.0 is "only" or "or later", so resolve that (or switch to a compatibly licensed mpv build) before distributing Erg builds publicly.
+The mpv engine uses [libmpv-android](https://github.com/jarnedemeulemeester/libmpv-android). Its wrapper code is MIT, but the published package (with the bundled mpv/FFmpeg binaries) declares GPL-3.0-or-later. Upstream does not say whether its GPL-2.0 is "only" or "or later", so resolve that (or switch to a compatibly licensed mpv build) before distributing erg builds publicly.
 
 In-app trailers use [NewPipe Extractor](https://github.com/TeamNewPipe/NewPipeExtractor), which is GPL-3.0-or-later: the same question applies. Playing YouTube outside YouTube's own apps is also against YouTube's terms of service.

@@ -21,7 +21,7 @@
         <item name="android:textColor">?attr/textColorSecondary</item>
     </style>
 
-    <!-- Erg: login labels in the theme's text color (the name is kept for the layouts) -->
+    <!-- erg: login labels in the theme's text color (the name is kept for the layouts) -->
     <style name="Text.StrokedWhite">
         <item name="android:textColor">?attr/textColorPrimary</item>
         <item name="android:shadowColor">@android:color/black</item>
@@ -103,7 +103,7 @@
         <item name="android:paddingEnd">8dp</item>
     </style>
 
-    <!-- Erg: login and server fields use the theme's input look (the name is kept for the layouts) -->
+    <!-- erg: login and server fields use the theme's input look (the name is kept for the layouts) -->
     <style name="Input.BlackWithWhiteBorder" parent="Input.Default">
         <item name="android:textColor">?attr/textColorPrimary</item>
         <item name="android:textColorHint">?attr/textColorSecondary</item>
@@ -157,7 +157,7 @@
     <!-- Add any Popup base styles here if needed -->
 </style>
 
-<!-- Erg: confirmation dialogs in the app theme's surface and text colors. Applied on top of the
+<!-- erg: confirmation dialogs in the app theme's surface and text colors. Applied on top of the
      activity theme, so the ?attr references resolve to the selected theme. -->
 <style name="Theme.Erg.AlertDialog" parent="@android:style/Theme.Material.Dialog.Alert">
     <item name="android:colorBackground">?attr/surfaceColor</item>
@@ -187,6 +187,16 @@
 </style>
 
 <style name="AlertDialogTheme" parent="Theme.Erg.AlertDialog" />
+
+<!-- erg: the video player's transport buttons use the app's icons instead of leanback's -->
+<style name="Erg.PlaybackControlsActionIcons" parent="Widget.Leanback.PlaybackControlsActionIconsStyle">
+    <item name="play">@drawable/ic_play</item>
+    <item name="pause">@drawable/ic_pause</item>
+    <item name="fast_forward">@drawable/ic_fast_forward</item>
+    <item name="rewind">@drawable/ic_rewind</item>
+    <item name="skip_next">@drawable/ic_next</item>
+    <item name="skip_previous">@drawable/ic_previous</item>
+</style>
     <!-- Exit Confirmation Dialog Style -->
     <style name="ExitDialogTheme" parent="Theme.AppCompat.Light.Dialog.Alert">
         <item name="android:windowMinWidthMajor">@dimen/exit_dialog_min_width</item>

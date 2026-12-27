@@ -57,7 +57,7 @@ class ClosedCaptionsAction(
 
 				setGroupCheckable(0, true, false)
 
-				// Erg: a second subtitle, shown at the top of the screen
+				// erg: a second subtitle, shown at the top of the screen
 				if (subtitles.size > 1) {
 					val second = subtitles.firstOrNull { it.index == playbackController.secondSubtitleStreamIndex }
 					val current = second?.displayTitle ?: context.getString(R.string.lbl_none)

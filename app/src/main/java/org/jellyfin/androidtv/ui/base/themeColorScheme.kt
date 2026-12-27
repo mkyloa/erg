@@ -10,7 +10,7 @@ import androidx.core.content.ContextCompat
 import org.jellyfin.androidtv.R
 
 /**
- * Erg: Compose colors built from an XML app theme, so Compose screens match the leanback screens
+ * erg: Compose colors built from an XML app theme, so Compose screens match the leanback screens
  * for every theme, not just the ones with a hand-written scheme. Anything a theme doesn't set keeps
  * the value from [fallback].
  */

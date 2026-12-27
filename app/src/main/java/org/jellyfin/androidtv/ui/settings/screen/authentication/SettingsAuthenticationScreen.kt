@@ -42,7 +42,7 @@ fun SettingsAuthenticationScreen(launchedFromLogin: Boolean = false) {
 	SettingsColumn {
 		if (launchedFromLogin) item {
 			ListSection(
-				overlineContent = { Text(stringResource(R.string.app_name).uppercase()) },
+				overlineContent = { Text(stringResource(R.string.app_name)) },
 				headingContent = { Text(stringResource(R.string.pref_login)) },
 			)
 		} else item {
@@ -128,7 +128,7 @@ fun SettingsAuthenticationScreen(launchedFromLogin: Boolean = false) {
 
 		if (launchedFromLogin) item {
 			ListButton(
-				leadingContent = { Icon(painterResource(R.drawable.ic_jellyfin), contentDescription = null) },
+				leadingContent = { Icon(painterResource(R.drawable.ic_erg), contentDescription = null) },
 				headingContent = { Text(stringResource(R.string.pref_about_title)) },
 				onClick = { router.push(Routes.ABOUT, mapOf("fromLogin" to "true")) },
 				modifier = Modifier.focusKey(Routes.ABOUT)

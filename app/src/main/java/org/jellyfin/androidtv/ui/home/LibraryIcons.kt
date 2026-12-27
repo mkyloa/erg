@@ -14,7 +14,7 @@ import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.CollectionType
 import timber.log.Timber
 
-/** Erg: how a library shows in the home top bar. [AUTO] picks an icon from the library type. */
+/** erg: how a library shows in the home top bar. [AUTO] picks an icon from the library type. */
 enum class LibraryIcon(@StringRes val nameRes: Int, @DrawableRes val icon: Int?) {
 	AUTO(R.string.erg_library_icon_auto, null),
 	TEXT(R.string.erg_library_icon_text, null),
@@ -28,11 +28,11 @@ enum class LibraryIcon(@StringRes val nameRes: Int, @DrawableRes val icon: Int?)
 	CAMERA(R.string.erg_library_icon_camera, R.drawable.ic_camera),
 	LIVE(R.string.erg_library_icon_live, R.drawable.ic_live),
 	FOLDER(R.string.erg_library_icon_folder, R.drawable.ic_folder),
-	STAR(R.string.erg_library_icon_star, R.drawable.ic_star),
+	STAR(R.string.erg_library_icon_star, R.drawable.ic_star_outline),
 	HEART(R.string.erg_library_icon_heart, R.drawable.ic_heart),
 }
 
-/** Erg: per-library top bar icons, saved in the server-synced user settings like pinned rows. */
+/** erg: per-library top bar icons, saved in the server-synced user settings like pinned rows. */
 object LibraryIcons {
 	private val json = Json { ignoreUnknownKeys = true }
 

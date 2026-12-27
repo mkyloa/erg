@@ -180,7 +180,7 @@ public class VideoPlayerAdapter extends PlayerAdapter {
 
     boolean isEpisode() {
         org.jellyfin.sdk.model.api.BaseItemDto item = getCurrentlyPlayingItem();
-        // Erg: the episode selector lists the season's episodes, so it needs a season
+        // erg: the episode selector lists the season's episodes, so it needs a season
         return item != null && item.getType() == org.jellyfin.sdk.model.api.BaseItemKind.EPISODE && item.getSeasonId() != null;
     }
 }

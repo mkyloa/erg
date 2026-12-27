@@ -15,14 +15,14 @@ class MyDetailsOverviewRow @JvmOverloads constructor(
 	var infoItem3: InfoItem? = null,
 	var selectedMediaSourceIndex: Int = 0,
 ) : Row() {
-	// Erg: shown in place of the text title when set
+	// erg: shown in place of the text title when set
 	var logoUrl: String? = null
 
 	private val _actions = mutableListOf<FrameLayout>()
 	val actions get() = _actions.toList()
 	val visibleActions get() = _actions.count { it.isVisible }
 
-	/** Erg: called when the visible buttons reach under the poster, so some can fold into More. */
+	/** erg: called when the visible buttons reach under the poster, so some can fold into More. */
 	var onButtonsOverflow: Runnable? = null
 
 	fun clearActions() = _actions.clear()

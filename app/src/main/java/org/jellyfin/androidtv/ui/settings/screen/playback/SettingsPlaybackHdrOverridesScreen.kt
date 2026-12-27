@@ -48,7 +48,7 @@ fun SettingsPlaybackHdrOverridesScreen() {
 			)
 		}
 
-		// Erg: Dolby Vision profile 7 base-layer fallback
+		// erg: Dolby Vision profile 7 base-layer fallback
 		item {
 			var fallback by org.jellyfin.androidtv.ui.settings.compat.rememberPreference(userPreferences, UserPreferences.doviProfile7Fallback)
 			ListButton(

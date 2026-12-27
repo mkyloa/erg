@@ -62,7 +62,7 @@ fun SettingsHomeScreen() {
 				modifier = Modifier.focusKey(Routes.HOME_NEXT_UP_CUTOFF)
 			)
 		}
-		// --- Erg (from DUNE) ---
+		// --- erg (from DUNE) ---
 		item { ListSection(headingContent = { Text(stringResource(R.string.erg_layout)) }) }
 
 		item {

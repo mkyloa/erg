@@ -112,7 +112,7 @@ object Destinations {
 	// Live TV
 	val liveTvGuide = fragmentDestination<LiveTvGuideFragment>()
 
-	// Erg: favorites browser
+	// erg: favorites browser
 	val favorites = fragmentDestination<org.jellyfin.androidtv.ui.browsing.FavoritesFragment>()
 
 	// Seerr: discover and request
@@ -147,7 +147,7 @@ object Destinations {
 		putInt("Position", position ?: 0)
 	}
 
-	/** Erg: the video player, continuing from [snapshot]. */
+	/** erg: the video player, continuing from [snapshot]. */
 	fun videoPlayer(snapshot: PlaybackSnapshot) = fragmentDestination<CustomPlaybackOverlayFragment> {
 		putBundle(CustomPlaybackOverlayFragment.ARG_SNAPSHOT, snapshot.toBundle())
 	}

@@ -49,7 +49,7 @@ public class KeyProcessor {
     public static final int MENU_INSTANT_MIX = 11;
     public static final int MENU_CLEAR_QUEUE = 12;
     public static final int MENU_TOGGLE_SHUFFLE = 13;
-    // Erg: card menu shortcuts that were only on the details/list pages
+    // erg: card menu shortcuts that were only on the details/list pages
     public static final int MENU_GOTO_SERIES = 14;
     public static final int MENU_TOGGLE_PIN = 15;
 

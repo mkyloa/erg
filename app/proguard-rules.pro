@@ -1,12 +1,12 @@
 -dontwarn org.commonmark.ext.gfm.strikethrough.Strikethrough
 
-# Erg: PlayerSeekBarTheme repaints these through reflection
+# erg: PlayerSeekBarTheme repaints these through reflection
 -keepclassmembers class androidx.leanback.widget.SeekBar {
     android.graphics.Paint mKnobPaint;
     android.graphics.Paint mBackgroundPaint;
 }
 
-# Erg: NewPipe Extractor (in-app YouTube trailers), as in NewPipe's own rules. The extractor runs
+# erg: NewPipe Extractor (in-app YouTube trailers), as in NewPipe's own rules. The extractor runs
 # YouTube's player JavaScript in Rhino and reads protobuf/time-ago classes reflectively.
 -keep class org.schabi.newpipe.extractor.services.youtube.protos.** { *; }
 -keep class org.schabi.newpipe.extractor.timeago.patterns.** { *; }

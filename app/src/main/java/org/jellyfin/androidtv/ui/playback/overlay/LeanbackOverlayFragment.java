@@ -27,11 +27,11 @@ import kotlin.Lazy;
 import timber.log.Timber;
 
 public class LeanbackOverlayFragment extends PlaybackSupportFragment {
-    /** Erg: playback continues from the scrubbed position this long after a tap, in case more follow. */
+    /** erg: playback continues from the scrubbed position this long after a tap, in case more follow. */
     private static final long SCRUB_COMMIT_DELAY_MS = 550;
-    /** Erg: letting go of a held key says "here" more clearly than a tap does, so that waits less. */
+    /** erg: letting go of a held key says "here" more clearly than a tap does, so that waits less. */
     private static final long SCRUB_RELEASE_COMMIT_DELAY_MS = 400;
-    /** Erg: a held key continues when it's let go. This only covers a key-up that never arrives. */
+    /** erg: a held key continues when it's let go. This only covers a key-up that never arrives. */
     private static final long SCRUB_HELD_COMMIT_DELAY_MS = 1500;
 
     private CustomPlaybackTransportControlGlue playerGlue;
@@ -103,7 +103,7 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
     }
 
     /**
-     * Erg: wraps leanback's seek client so scrubbing ends by itself. Leanback pauses and waits for
+     * erg: wraps leanback's seek client so scrubbing ends by itself. Leanback pauses and waits for
      * OK; here playback also continues once the seek bar hasn't moved for a moment.
      */
     @Override
@@ -163,13 +163,13 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
         });
     }
 
-    /** Erg: true while the seek bar is being moved and playback hasn't jumped there yet. */
+    /** erg: true while the seek bar is being moved and playback hasn't jumped there yet. */
     public boolean isScrubbing() {
         return scrubbing;
     }
 
     /**
-     * Erg: starts scrubbing with a left/right press made while the controls are hidden.
+     * erg: starts scrubbing with a left/right press made while the controls are hidden.
      *
      * @return false when the current media can't be scrubbed
      */
@@ -185,7 +185,7 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
     }
 
     /**
-     * Erg: sees each left/right key event before the seek bar does. A held key picks up speed: the
+     * erg: sees each left/right key event before the seek bar does. A held key picks up speed: the
      * seek bar moves one step per event by itself, so the steps beyond that are added here first.
      */
     public void onDirectionKey(@NonNull KeyEvent event) {
@@ -243,7 +243,7 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
         return seekBarMotion;
     }
 
-    /** Erg: true when the user paused, which moving the seek bar doesn't count as. */
+    /** erg: true when the user paused, which moving the seek bar doesn't count as. */
     public boolean isPausedByUser() {
         return scrubbing ? pausedBeforeScrub : isPlaybackPaused();
     }
@@ -253,7 +253,7 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
         return playbackController != null && playbackController.isPaused();
     }
 
-    /** Erg: leaves the controls as they were when scrubbing started with them hidden. */
+    /** erg: leaves the controls as they were when scrubbing started with them hidden. */
     private void hideAfterScrub() {
         if (!hideAfterScrub || scrubbing) return;
         hideAfterScrub = false;

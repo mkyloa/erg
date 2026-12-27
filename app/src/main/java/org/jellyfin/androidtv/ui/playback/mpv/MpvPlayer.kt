@@ -52,7 +52,7 @@ class MpvPlayer(
 		/** Demuxer cache size in MiB. */
 		val cacheMegabytes: Int = 96,
 		val subtitleScale: Double = 1.0,
-		/** Erg: the subtitle style settings, as for ExoPlayer. Colors are ARGB. */
+		/** erg: the subtitle style settings, as for ExoPlayer. Colors are ARGB. */
 		val subtitleStyle: SubtitleStyle? = null,
 		val debugLogging: Boolean = false,
 	)
@@ -82,7 +82,7 @@ class MpvPlayer(
 	private var fileLoaded = false
 	@Volatile private var released = false
 
-	// Erg: external subtitles are added off the main thread (see onFileLoaded). The lock keeps
+	// erg: external subtitles are added off the main thread (see onFileLoaded). The lock keeps
 	// release() from destroying mpv while a sub-add is running; loadGeneration (main thread only)
 	// drops the result of a load that was replaced in the meantime.
 	private val subtitleLoader = java.util.concurrent.Executors.newSingleThreadExecutor()
@@ -246,7 +246,7 @@ class MpvPlayer(
 		subtitleIndex: Int?,
 		externalIndexes: List<Int> = subtitles.map { it.jellyfinIndex },
 	) {
-		// Erg: a new file starts clean. The controller only clears skip callbacks when it stops a
+		// erg: a new file starts clean. The controller only clears skip callbacks when it stops a
 		// playing file, so after an episode ended on its own the old intro/credits callbacks stayed
 		// and fired in the next episode. The old duration also showed until the new one arrived.
 		positionCallbacks.clear()
@@ -285,7 +285,7 @@ class MpvPlayer(
 			return
 		}
 
-		// Erg: sub-add blocks until mpv has fetched the file (up to the 30 s network timeout each),
+		// erg: sub-add blocks until mpv has fetched the file (up to the 30 s network timeout each),
 		// which froze the UI when run here. Add them on a background thread, holding the file paused
 		// so track selection (and the controller's onPrepared) only run once they're all there.
 		val generation = loadGeneration
@@ -470,7 +470,7 @@ class MpvPlayer(
 	}
 
 	/**
-	 * Erg: selects a second subtitle, which mpv shows at the top of the screen as plain text, by
+	 * erg: selects a second subtitle, which mpv shows at the top of the screen as plain text, by
 	 * Jellyfin index. -1 disables it.
 	 */
 	fun selectSecondSubtitle(jellyfinIndex: Int): Boolean {
