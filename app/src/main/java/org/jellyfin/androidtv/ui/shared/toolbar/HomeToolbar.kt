@@ -122,7 +122,7 @@ fun HomeToolbar(
 			ToolbarButton(R.drawable.ic_search, stringResource(R.string.lbl_search), openSearch)
 			ToolbarButton(R.drawable.ic_house, stringResource(R.string.erg_home), openLibrary)
 			LibraryTabs()
-			// Erg: browsing first, then extras, Settings last. Discover only once Seerr is set up
+			// erg: browsing first, then extras, Settings last. Discover only once Seerr is set up
 			// (Settings > Seerr); before that it only led to a setup message.
 			ToolbarButton(R.drawable.ic_heart, stringResource(R.string.lbl_favorites), onFavoritesClick)
 			if (seerrConfigured) ToolbarButton(R.drawable.ic_discover, stringResource(R.string.seerr_discover), openDiscover)
@@ -151,7 +151,7 @@ internal fun toolbarButtonColors(focused: Boolean): Pair<Color, Color> {
 }
 
 /**
- * Erg: an icon button that widens into a labeled pill when focused. The icon keeps its size and the
+ * erg: an icon button that widens into a labeled pill when focused. The icon keeps its size and the
  * label fades and slides in, so the only thing that moves is the pill growing to fit the label.
  */
 @Composable
@@ -243,7 +243,7 @@ private fun RandomMovieButton(openRandomMovie: (BaseItemDto) -> Unit) {
 	val api = koinInject<ApiClient>()
 	val userViewsRepository = koinInject<UserViewsRepository>()
 	val coroutineScope = rememberCoroutineScope()
-	// Erg: ignore presses while a pick is on its way, and tell a failed request from "no movies"
+	// erg: ignore presses while a pick is on its way, and tell a failed request from "no movies"
 	var picking by remember { mutableStateOf(false) }
 
 	ToolbarButton(R.drawable.ic_shuffle, stringResource(R.string.lbl_random)) {

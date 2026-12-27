@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.Color
 import org.jellyfin.androidtv.ui.base.JellyfinTheme
 
 /**
- * Colors used in the [BaseItemInfoRow]. Erg: taken from the theme; for themes without their own
+ * Colors used in the [BaseItemInfoRow]. erg: taken from the theme; for themes without their own
  * Compose colors these come out as the old fixed white/black/green/red.
  */
 object InfoRowColors {

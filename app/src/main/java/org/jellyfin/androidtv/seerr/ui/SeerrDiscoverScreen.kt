@@ -171,7 +171,7 @@ private fun DiscoverContent(
 					fontWeight = FontWeight.Bold,
 					modifier = Modifier.padding(end = 24.dp),
 				)
-				// Erg: one search for the library and Seerr; Discover is for browsing
+				// erg: one search for the library and Seerr; Discover is for browsing
 				Button(onClick = onOpenSearch) {
 					Icon(painterResource(R.drawable.ic_search), contentDescription = null, modifier = Modifier.size(18.dp))
 					Text(stringResource(R.string.seerr_search_hint), modifier = Modifier.padding(start = 8.dp))
@@ -431,7 +431,7 @@ private fun DiscoverSkeleton() = org.jellyfin.androidtv.ui.composable.SkeletonGr
 }
 
 /**
- * Erg: Retry takes focus as soon as the error shows (after the loading skeleton nothing had it, so
+ * erg: Retry takes focus as soon as the error shows (after the loading skeleton nothing had it, so
  * the D-pad did nothing), and Seerr settings is one press away when the address or sign-in is wrong.
  */
 @Composable

@@ -67,7 +67,7 @@ jobs:
           BODY=$(git tag -l --format='%(contents:body)' "$GITHUB_REF_NAME")
           if [ -n "$BODY" ]; then NOTES=(--notes "$BODY"); else NOTES=(--generate-notes); fi
           gh release create "$GITHUB_REF_NAME" "erg-${GITHUB_REF_NAME}.apk" \
-            --title "Erg ${GITHUB_REF_NAME}" "${NOTES[@]}" $PRERELEASE
+            --title "erg ${GITHUB_REF_NAME}" "${NOTES[@]}" $PRERELEASE
 
       - name: Remove keystore
         if: always()

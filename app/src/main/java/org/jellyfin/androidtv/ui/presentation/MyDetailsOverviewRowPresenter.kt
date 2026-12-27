@@ -47,7 +47,7 @@ class MyDetailsOverviewRowPresenter(
 		super.onUnbindRowViewHolder(holder)
 	}
 
-	// Erg: the details page has one overview row; keep its holder so the page can redraw it
+	// erg: the details page has one overview row; keep its holder so the page can redraw it
 	private var boundHolder: ViewHolder? = null
 
 	@Suppress("UNUSED_PARAMETER")
@@ -102,7 +102,7 @@ class MyDetailsOverviewRowPresenter(
 				binding.fdLogo.contentDescription = row.item.name
 				binding.fdLogo.isVisible = true
 				binding.fdLogo.tag = logoUrl
-				// Erg: if the logo can't be loaded, show the text title instead of nothing
+				// erg: if the logo can't be loaded, show the text title instead of nothing
 				binding.fdLogo.load(logoUrl, null, null, 1.0, 32) {
 					if (binding.fdLogo.tag == logoUrl) {
 						binding.fdLogo.isVisible = false
@@ -119,7 +119,7 @@ class MyDetailsOverviewRowPresenter(
 
 		private fun bindInfo(row: MyDetailsOverviewRow) {
 			binding.fdMainInfoRow.removeAllViews()
-			// Erg: describe the version that's selected, not always the first one
+			// erg: describe the version that's selected, not always the first one
 			val resolutionText = MediaLabelFormatter.format(
 				row.item.mediaSources?.let { it.getOrNull(row.selectedMediaSourceIndex) ?: it.firstOrNull() }
 			)
@@ -212,7 +212,7 @@ class MyDetailsOverviewRowPresenter(
 
 		private var buttonsRow: MyDetailsOverviewRow? = null
 
-		// Erg: the button row runs under the poster's column. When the last visible button reaches
+		// erg: the button row runs under the poster's column. When the last visible button reaches
 		// the poster, ask for one more button to fold into More; repeats until they fit.
 		private val overflowCheck = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
 			val row = binding.fdButtonRow
@@ -240,7 +240,7 @@ class MyDetailsOverviewRowPresenter(
 		}
 
 		private fun bindButtons(row: MyDetailsOverviewRow) {
-			// Erg: keep the focused button on a rebind (Seerr lookup, subtitle download, versions);
+			// erg: keep the focused button on a rebind (Seerr lookup, subtitle download, versions);
 			// always jumping to the first button pulled focus back up from the rows below
 			val focusedButton = binding.fdButtonRow.findFocus()
 				?.let { focused -> row.actions.firstOrNull { it === focused || it.findFocus() === focused } }
@@ -248,7 +248,7 @@ class MyDetailsOverviewRowPresenter(
 			buttonsRow = row
 
 			binding.fdButtonRow.removeAllViews()
-			// Erg: add every button, hidden ones too. Visibility changes later (Resume after playback,
+			// erg: add every button, hidden ones too. Visibility changes later (Resume after playback,
 			// More, series timer) then show up without another bind; gone buttons take no space or focus.
 			val buttons = row.actions
 

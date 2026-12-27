@@ -120,7 +120,7 @@ class ExternalPlayerActivity : FragmentActivity() {
 			}
 
 			// Set configured app to launch
-			// Erg: the details page's External Player button opens this activity with the "use an
+			// erg: the details page's External Player button opens this activity with the "use an
 			// external player" setting off; still use the player picked in settings then
 			(externalAppRepository.getCurrentExternalPlayerApp(this@ExternalPlayerActivity)
 				?: externalAppRepository.getConfiguredExternalPlayerApp(this@ExternalPlayerActivity))

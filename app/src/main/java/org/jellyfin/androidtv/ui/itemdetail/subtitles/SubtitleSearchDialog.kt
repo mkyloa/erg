@@ -61,7 +61,7 @@ import timber.log.Timber
 import java.util.Locale
 
 /**
- * Erg: searches the server's subtitle providers (e.g. the OpenSubtitles plugin) for an item and
+ * erg: searches the server's subtitle providers (e.g. the OpenSubtitles plugin) for an item and
  * downloads the chosen subtitle next to it, like "Edit subtitles" in the web client.
  */
 fun FullDetailsFragment.showSubtitleSearchDialog(item: BaseItemDto, onDownloaded: () -> Unit = {}) {

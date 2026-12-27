@@ -306,7 +306,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
 
         int startPos = getArguments().getInt("Position", 0);
 
-        // Erg: continue where the player was before Erg went to the background
+        // erg: continue where the player was before erg went to the background
         Bundle snapshotBundle = getArguments().getBundle(ARG_SNAPSHOT);
         if (snapshotBundle != null) {
             PlaybackSnapshot snapshot = PlaybackSnapshot.fromBundle(snapshotBundle);
@@ -521,7 +521,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
                     leanbackOverlayFragment.hideOverlay();
                 }
 
-                // Erg: while scrubbing, back is for the seek bar, which returns to the old position
+                // erg: while scrubbing, back is for the seek bar, which returns to the old position
                 if (leanbackOverlayFragment.isScrubbing() && (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_BUTTON_B || keyCode == KeyEvent.KEYCODE_ESCAPE)) {
                     return false;
                 }
@@ -641,7 +641,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
                     if (!mIsVisible) {
                         if (!playbackControllerContainer.getValue().getPlaybackController().isLiveTv()) {
                             if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                                // Erg: scrub right away instead of only bringing up the controls
+                                // erg: scrub right away instead of only bringing up the controls
                                 if (!playbackControllerContainer.getValue().getPlaybackController().canScrub() || !leanbackOverlayFragment.startScrubbing(event))
                                     setFadingEnabled(true);
                                 return true;
@@ -712,7 +712,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         super.onResume();
 
         if (backgroundSnapshot != null) {
-            // Erg: back from the background, continue in a fresh player. Unless the session ended in
+            // erg: back from the background, continue in a fresh player. Unless the session ended in
             // the meantime, then the activity is on its way to the sign in screen.
             if (navigating || requireActivity().isFinishing()) return;
             navigating = true;
@@ -766,7 +766,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
             boolean paused = isPausedForReturn();
             PlaybackSnapshot snapshot = playbackController.endPlaybackWithSnapshot(paused);
 
-            // Erg: when only the app left the screen, stay here so coming back continues this video
+            // erg: when only the app left the screen, stay here so coming back continues this video
             if (!navigating && !isRemoving() && !isDetached() && !requireActivity().isFinishing()) {
                 backgroundSnapshot = snapshot;
                 playbackControllerContainer.getValue().setPlayerInBackground(true);
@@ -782,7 +782,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         closePlayer();
     }
 
-    /** Erg: a video comes back paused when the user paused it, or when the TV was turned off. */
+    /** erg: a video comes back paused when the user paused it, or when the TV was turned off. */
     private boolean isPausedForReturn() {
         PowerManager powerManager = (PowerManager) requireContext().getSystemService(Context.POWER_SERVICE);
         return (leanbackOverlayFragment != null && leanbackOverlayFragment.isPausedByUser())
@@ -1246,7 +1246,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         }, 500);
     }
 
-    // Erg: position of the playing episode in the episode selector, once its row has loaded
+    // erg: position of the playing episode in the episode selector, once its row has loaded
     private int mCurrentEpisodeIndex = 0;
 
     private int getCurrentChapterIndex(BaseItemDto item, long pos) {
@@ -1365,7 +1365,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
                 binding.itemDescription.setVisibility(View.GONE);
             }
             // Update the logo
-            // Erg: the title (the series' name for an episode) shows when there is no logo or it
+            // erg: the title (the series' name for an episode) shows when there is no logo or it
             // fails to load; otherwise an item without a logo had no name on screen
             String title = current.getType() == BaseItemKind.EPISODE && current.getSeriesName() != null
                     ? current.getSeriesName() : current.getName();
@@ -1420,7 +1420,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         );
 
         ItemRowAdapter episodeAdapter = new ItemRowAdapter(requireContext(), episodesRequest, 100, false, new CardPresenter(true, 110), new MutableObjectAdapter<Row>());
-        // Erg: select the playing episode once the row has loaded (it always started on the first)
+        // erg: select the playing episode once the row has loaded (it always started on the first)
         mCurrentEpisodeIndex = 0;
         UUID currentId = currentEpisode.getId();
         episodeAdapter.setRetrieveFinishedListener(new EmptyResponse(getLifecycle()) {
@@ -1461,7 +1461,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
 
     private void switchToEpisode(UUID episodeId) {
         PlaybackController controller = playbackControllerContainer.getValue().getPlaybackController();
-        // Erg: picking the episode that is already playing just closes the selector
+        // erg: picking the episode that is already playing just closes the selector
         BaseItemDto current = controller != null ? controller.getCurrentlyPlayingItem() : null;
         if (current != null && episodeId.equals(current.getId())) return;
         List<BaseItemDto> items = controller != null ? controller.mItems : null;

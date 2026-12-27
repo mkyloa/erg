@@ -34,7 +34,7 @@ class CarouselViewModel(
         loadFeaturedItems()
     }
 
-    // Erg: the options the items were last loaded with, to reload only when they change
+    // erg: the options the items were last loaded with, to reload only when they change
     private var loadedOptions: Pair<CarouselSortBy, Boolean>? = null
 
     private fun currentOptions() =

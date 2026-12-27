@@ -71,7 +71,7 @@ class DestinationFragmentView @JvmOverloads constructor(
 	private val history = Stack<HistoryEntry>()
 
 	/**
-	 * Erg: Compose, which hosts this view, can measure it while the window is hidden and only place it
+	 * erg: Compose, which hosts this view, can measure it while the window is hidden and only place it
 	 * once the window is back. A screen added in between is placed without ever being measured and
 	 * stays 0x0: leaving the app during playback closes the player in the background, and coming back
 	 * showed a black screen. Measure and place the content again whenever the window returns.
@@ -162,7 +162,7 @@ class DestinationFragmentView @JvmOverloads constructor(
 			entry.fragment = fragment
 		}
 
-		// Update arguments. Erg: a new fragment always takes them, also when it's opened while the app
+		// Update arguments. erg: a new fragment always takes them, also when it's opened while the app
 		// is in the background (e.g. an item picked on the launcher), it crashes without.
 		if (!fragment.isStateSaved) {
 			fragment.arguments = entry.arguments

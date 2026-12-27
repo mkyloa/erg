@@ -1,15 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Erg mark: two crescent dunes. Keep in sync with the brand render script. -->
+<!-- erg mark: two dunes, drawn like the app's icons (2px rounded lines on a 24 grid).
+     Keep in sync with ic_erg and the brand render script. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillAlpha="0.45"
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M22,61 C34,47 50,37 62,41 C72,45 78,54 86,58 C66,53 42,55 22,61 Z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M21,72 C32,61 46,53 58,55 C70,57 80,65 87,71 C66,66 40,66 21,72 Z" />
+    <!-- The 24-grid mark from ic_erg, centered and scaled into the icon's safe zone -->
+    <group
+        android:scaleX="2.6"
+        android:scaleY="2.6"
+        android:translateX="22.8"
+        android:translateY="22.15">
+        <path
+            android:pathData="M11 8.6C12.6 7.6 14.4 7 16 7C18.6 7 20.4 8.8 22 11"
+            android:strokeAlpha="0.5"
+            android:strokeColor="#FFEBDBB2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="2" />
+        <path
+            android:pathData="M2 17.5C5.5 13.8 8.6 11.5 11.5 11.5C15 11.5 18.6 14.2 22 17.5"
+            android:strokeColor="#FFEBDBB2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="2" />
+    </group>
 </vector>

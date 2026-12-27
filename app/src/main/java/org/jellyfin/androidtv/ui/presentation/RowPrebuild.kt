@@ -14,7 +14,7 @@ private const val PREBUILT_SCREENS = 4
 private const val PREBUILD_STEP_MILLIS = 300L
 
 /**
- * Erg: build the rows below the screen ahead of time instead of when they scroll into view.
+ * erg: build the rows below the screen ahead of time instead of when they scroll into view.
  * Building a row of cards takes several frames' worth of work on a TV, which was a visible hitch
  * on every move down to a new row.
  *
@@ -39,7 +39,7 @@ fun RowsSupportFragment.prebuildRows() {
 }
 
 /**
- * Erg: Up from a row that has rows above it must land on one of them, never outside the list.
+ * erg: Up from a row that has rows above it must land on one of them, never outside the list.
  *
  * The screen is hosted in Compose, whose root handles the D-pad before the views' own focus
  * search runs: it picks the nearest focusable straight above on the whole screen. That is the

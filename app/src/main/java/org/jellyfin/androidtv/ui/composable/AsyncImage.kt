@@ -32,7 +32,7 @@ import kotlin.math.round
  * Loads an image with Coil, drawn directly by Compose. A [blurHash] is shown while the image loads
  * and [placeholder] when there is no [url] or it fails.
  *
- * Erg: this used to wrap the view-based AsyncImageView in an AndroidView. Every card on home is a
+ * erg: this used to wrap the view-based AsyncImageView in an AndroidView. Every card on home is a
  * ComposeView, and the nested Android view made each card re-lay-out and redraw on every frame
  * while the rows scrolled, which made scrolling stutter on TV hardware.
  *

@@ -40,13 +40,13 @@ data class PinnedRow(
 
 /**
  * Reads and writes pinned rows. They're stored as JSON in the server-synced user settings, so
- * pins follow the user to other devices running Erg.
+ * pins follow the user to other devices running erg.
  */
 object PinnedRows {
 	private val json = Json { ignoreUnknownKeys = true }
 
 	/**
-	 * Erg: the stored entries, or null when the value isn't a readable list. Pins sync through the
+	 * erg: the stored entries, or null when the value isn't a readable list. Pins sync through the
 	 * server, so an entry this version can't read (a newer pin type from another device, or one bad
 	 * entry) is kept as is when saving, and an unreadable value is never overwritten; previously
 	 * any decode failure read as "no pins" and the next change saved that, wiping them everywhere.

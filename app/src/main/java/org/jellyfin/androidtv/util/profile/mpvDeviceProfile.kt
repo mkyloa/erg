@@ -39,7 +39,7 @@ private val mpvImageSubtitles = listOf(
  * software). Transcoding remains as a fallback for bitrate limits.
  */
 fun createMpvDeviceProfile(maxBitrate: Int) = buildDeviceProfile {
-	name = "Erg-mpv"
+	name = "erg-mpv"
 
 	maxStaticBitrate = maxBitrate
 	maxStreamingBitrate = maxBitrate

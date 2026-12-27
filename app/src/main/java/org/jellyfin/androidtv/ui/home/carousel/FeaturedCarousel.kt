@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -142,7 +140,7 @@ fun FeaturedCarousel(
 	items: List<CarouselItem>,
 	onItemSelected: (CarouselItem) -> Unit,
 	modifier: Modifier = Modifier,
-	/** Erg: OK on the banner ("Watch Now"); holding OK, Menu or Info opens [onItemSelected] instead. */
+	/** erg: OK on the banner ("Watch Now"); holding OK, Menu or Info opens [onItemSelected] instead. */
 	onItemPlay: (CarouselItem) -> Unit = onItemSelected,
 	isPaused: Boolean = false,
 	activeIndex: Int = 0,
@@ -231,7 +229,7 @@ private fun Android12CompatibleCarousel(
 	borderAlpha: Float,
 	modifier: Modifier = Modifier
 ) {
-	// Erg: the title is often shown as a logo image only, so say it (and where we are) for TalkBack
+	// erg: the title is often shown as a logo image only, so say it (and where we are) for TalkBack
 	val carouselDescription = items.getOrNull(currentIndex)?.let { item ->
 		androidx.compose.ui.res.stringResource(org.jellyfin.androidtv.R.string.erg_featured_carousel_item, item.title, currentIndex + 1, items.size)
 	} ?: androidx.compose.ui.res.stringResource(org.jellyfin.androidtv.R.string.erg_featured_carousel)
@@ -666,10 +664,9 @@ private fun WatchNowButton(onItemSelected: () -> Unit) {
 		glow = ButtonDefaults.glow()
 	) {
 		Icon(
-			imageVector = Icons.Outlined.PlayArrow,
+			painter = painterResource(org.jellyfin.androidtv.R.drawable.ic_play),
 			contentDescription = null,
-			modifier = Modifier.size(22.5.dp)
-
+			modifier = Modifier.size(18.dp)
 		)
 		Spacer(Modifier.size(3.6.dp))
 		Text(

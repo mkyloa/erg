@@ -94,7 +94,7 @@ private fun StateIndicator(
 
 		if (isFavorited) {
 			Icon(
-				imageVector = ImageVector.vectorResource(R.drawable.ic_heart),
+				imageVector = ImageVector.vectorResource(R.drawable.ic_heart_filled),
 				contentDescription = null,
 				tint = Tokens.Color.colorRed500,
 				modifier = modifier

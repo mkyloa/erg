@@ -23,7 +23,7 @@ interface UserViewsRepository {
 class UserViewsRepositoryImpl(
 	private val api: ApiClient,
 ) : UserViewsRepository {
-	// Erg: the home rows and the toolbar both ask for the views while the home screen loads. They
+	// erg: the home rows and the toolbar both ask for the views while the home screen loads. They
 	// share one request: an answer is reused for a few seconds, for the same signed-in session only.
 	private val recentMutex = Mutex()
 	private var recentToken: String? = null

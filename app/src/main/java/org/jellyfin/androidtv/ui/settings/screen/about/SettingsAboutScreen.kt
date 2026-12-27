@@ -38,11 +38,11 @@ fun SettingsAboutScreen(launchedFromLogin: Boolean = false) {
 		}
 
 		item {
-			// Erg: the app's own name and version (debug builds are already named "Erg Debug")
+			// erg: the app's own name and version (debug builds are already named "erg debug")
 			val heading = stringResource(R.string.app_version)
 			val caption = "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}"
 			ListButton(
-				leadingContent = { Icon(painterResource(R.drawable.ic_jellyfin), contentDescription = null) },
+				leadingContent = { Icon(painterResource(R.drawable.ic_erg), contentDescription = null) },
 				headingContent = { Text(heading) },
 				captionContent = { Text(caption) },
 				onClick = copyAction(ClipData.newPlainText(heading, caption)),

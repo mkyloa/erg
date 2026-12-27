@@ -82,7 +82,7 @@ data class ColorScheme(
 	val surface: Color,
 	val scrim: Color,
 
-	// Erg: colors many screens used to hard-code. Defaults are those old values, so only themes
+	// erg: colors many screens used to hard-code. Defaults are those old values, so only themes
 	// that set them (gruvbox) look different.
 	/** Plain text and icons on the background. */
 	val text: Color = Color.White,
@@ -154,7 +154,7 @@ fun gruvboxColorScheme(): ColorScheme = ColorScheme(
 fun colorSchemeFor(theme: AppTheme): ColorScheme = when (theme) {
 	AppTheme.GRUVBOX -> gruvboxColorScheme()
 	AppTheme.GRUVBOX_BLACK -> gruvboxColorScheme().copy(background = Color.Black, scrim = Color(0xAB000000))
-	// Erg: every other theme gets Compose colors read from its XML theme
+	// erg: every other theme gets Compose colors read from its XML theme
 	else -> KoinPlatform.getKoinOrNull()?.getOrNull<android.content.Context>()
 		?.let { context -> runCatching { xmlThemeColorScheme(context, theme.style) }.getOrNull() }
 		?: colorScheme()

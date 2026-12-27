@@ -93,6 +93,7 @@
         <item name="tile_port_time_bg">@color/black_transparent_dark</item>
         <item name="android:dialogTheme">@style/Theme.Jellyfin.Dialog</item>
         <item name="android:alertDialogTheme">@style/Theme.Erg.AlertDialog</item>
+        <item name="playbackControlsActionIcons">@style/Erg.PlaybackControlsActionIcons</item>
     </style>
 
     <style name="Theme.Jellyfin.Dialog" parent="Theme.AppCompat.Dialog">

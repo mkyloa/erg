@@ -91,7 +91,7 @@ class UserLoginQuickConnectFragment : Fragment() {
 		}
 	}
 
-	/** Erg: QR code linking to the server's Quick Connect page with [code] pre-filled. */
+	/** erg: QR code linking to the server's Quick Connect page with [code] pre-filled. */
 	private fun showQrCode(code: String) {
 		val address = userLoginViewModel.server.value?.address ?: return
 		val size = (180 * resources.displayMetrics.density).toInt()

@@ -88,11 +88,11 @@ public class PlaybackController implements PlaybackControllerNotifiable {
 
     protected VideoOptions mCurrentOptions;
     private int mDefaultAudioIndex = -1;
-    // Erg: the audio track remembered for this series (TrackMemory); it wins over the server default
+    // erg: the audio track remembered for this series (TrackMemory); it wins over the server default
     @Nullable private Integer mRememberedAudioIndex = null;
-    // Erg: the item track memory was last applied to, so restarts of the same item keep their tracks
+    // erg: the item track memory was last applied to, so restarts of the same item keep their tracks
     @Nullable private java.util.UUID mTrackMemoryItemId = null;
-    // Erg: Jellyfin index of the second subtitle, shown together with the regular one. -1 for none.
+    // erg: Jellyfin index of the second subtitle, shown together with the regular one. -1 for none.
     protected int mSecondSubtitleIndex = -1;
     protected boolean burningSubs = false;
 
@@ -119,7 +119,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
 
     private long mStartPosition = 0;
 
-    // Erg: playback to continue, until it has started again
+    // erg: playback to continue, until it has started again
     @Nullable
     private PlaybackSnapshot.Tracks mSnapshotTracks = null;
     private boolean mPauseWhenStarted = false;
@@ -242,7 +242,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         return !isLiveTv;
     }
 
-    /** Erg: true once playback has begun, so scrubbing can't race the seek to the start position. */
+    /** erg: true once playback has begun, so scrubbing can't race the seek to the start position. */
     public boolean canScrub() {
         return canSeek() && spinnerOff && hasInitializedVideoManager();
     }
@@ -683,7 +683,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         }
 
         // get subtitle info - prefer this series' remembered track, then the session's language, then the server default
-        // Erg: apply it for every new item. The previous item's subtitle index is carried over into
+        // erg: apply it for every new item. The previous item's subtitle index is carried over into
         // mCurrentOptions, so checking it for null only ever applied the memory to the first episode.
         TrackMemory.SubtitlePick rememberedSubtitle = trackMemory.getValue().preferredSubtitle(getCurrentlyPlayingItem(), response.getMediaSource().getMediaStreams());
         boolean newItem = !java.util.Objects.equals(item.getId(), mTrackMemoryItemId);
@@ -978,7 +978,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         endPlayback(false);
     }
 
-    /** Erg: ends playback and returns what's needed to continue it later, see {@link #setSnapshot}. */
+    /** erg: ends playback and returns what's needed to continue it later, see {@link #setSnapshot}. */
     @NonNull
     public PlaybackSnapshot endPlaybackWithSnapshot(boolean paused) {
         // Still set when continued playback is interrupted before it started
@@ -995,7 +995,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         return new PlaybackSnapshot(isLiveTv ? 0 : (int) getCurrentPosition(), !isLiveTv && paused, tracks);
     }
 
-    /** Erg: continues earlier playback; call before {@link #play(long)}. */
+    /** erg: continues earlier playback; call before {@link #play(long)}. */
     public void setSnapshot(@NonNull PlaybackSnapshot snapshot) {
         mSnapshotTracks = snapshot.getTracks();
         mPauseWhenStarted = snapshot.getPaused();
@@ -1065,7 +1065,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             return;
         }
 
-        // Erg: a player that can seek by itself takes a new position while still loading the last one.
+        // erg: a player that can seek by itself takes a new position while still loading the last one.
         // Only the initial seek and seeks that restart the stream have to finish first.
         if (wasSeeking && !(finishedInitialSeek && mVideoManager.isSeekable())) {
             Timber.d("Previous seek has not finished - cancelling seek from %s to %d", mCurrentPosition, pos);
@@ -1353,7 +1353,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             if (mCurrentOptions.getAudioStreamIndex() != null) {
                 eligibleAudioTrack = mCurrentOptions.getAudioStreamIndex();
             } else if (mRememberedAudioIndex != null) {
-                // Erg: the track picked for this series beats the server's default track
+                // erg: the track picked for this series beats the server's default track
                 eligibleAudioTrack = mRememberedAudioIndex;
             } else if (getCurrentMediaSource().getDefaultAudioStreamIndex() != null) {
                 eligibleAudioTrack = getCurrentMediaSource().getDefaultAudioStreamIndex();

@@ -187,7 +187,8 @@ class DetailButton @JvmOverloads constructor(
 				horizontalArrangement = Arrangement.Center
 			) {
 				Icon(
-					painter = painterResource(icon),
+					// erg: icons are outlines; a favorite shows as the filled heart
+					painter = painterResource(if (isActivated && icon == R.drawable.ic_heart) R.drawable.ic_heart_filled else icon),
 					contentDescription = text,
 					tint = foregroundColor,
 					modifier = Modifier.size(14.dp)

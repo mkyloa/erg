@@ -4,8 +4,8 @@ import android.os.Bundle
 import org.jellyfin.androidtv.util.createBundle
 
 /**
- * What the video player needs to continue where it was. The player gives up its decoder while Erg is
- * in the background, and starts again from this when Erg comes back.
+ * What the video player needs to continue where it was. The player gives up its decoder while erg is
+ * in the background, and starts again from this when erg comes back.
  */
 data class PlaybackSnapshot(
 	val positionMs: Int,

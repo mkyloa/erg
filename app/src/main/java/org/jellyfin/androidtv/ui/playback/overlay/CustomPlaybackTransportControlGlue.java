@@ -136,7 +136,7 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
             @Override
             protected RowPresenter.ViewHolder createRowViewHolder(ViewGroup parent) {
                 RowPresenter.ViewHolder vh = super.createRowViewHolder(parent);
-                // Erg: seek bar knob and track in theme colors
+                // erg: seek bar knob and track in theme colors
                 PlayerSeekBarTheme.apply(vh.view);
 
                 ClockBehavior showClock = KoinJavaComponent.<UserPreferences>get(UserPreferences.class).get(UserPreferences.Companion.getClockBehavior());
@@ -144,7 +144,7 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
                 if (showClock == ClockBehavior.ALWAYS || showClock == ClockBehavior.IN_VIDEO) {
                     Context context = parent.getContext();
                     mEndsText = new TextView(context);
-                    // Erg: same style as the elapsed/total time labels, which the theme can set
+                    // erg: same style as the elapsed/total time labels, which the theme can set
                     android.util.TypedValue timeStyle = new android.util.TypedValue();
                     boolean themed = context.getTheme().resolveAttribute(androidx.leanback.R.attr.playbackControlsTimeStyle, timeStyle, true) && timeStyle.resourceId != 0;
                     mEndsText.setTextAppearance(context, themed ? timeStyle.resourceId : androidx.leanback.R.style.Widget_Leanback_PlaybackControlsTimeStyle);
@@ -247,7 +247,7 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
                 context.getString(R.string.lbl_cancel_recording)
         });
 
-        // Erg: all controls in the theme's icon color, not a mix of themed and white
+        // erg: all controls in the theme's icon color, not a mix of themed and white
         PlayerIconTint.apply(context, playPauseAction, rewindAction, fastForwardAction, skipPreviousAction,
                 skipNextAction, selectAudioAction, closedCaptionsAction, selectQualityAction, playbackSpeedAction,
                 zoomAction, playbackInfoAction, chapterAction, episodesAction, previousLiveTvChannelAction,
@@ -279,7 +279,7 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
             primaryActionsAdapter.add(fastForwardAction);
         }
 
-        // Erg: previous/next item (e.g. episode) in the main row instead of the secondary one.
+        // erg: previous/next item (e.g. episode) in the main row instead of the secondary one.
         // Play/pause stays first, where focus lands when the controls open.
         if (playerAdapter.hasPreviousItem()) {
             primaryActionsAdapter.add(skipPreviousAction);

@@ -262,7 +262,7 @@ fun AppBackground() {
 	val secondaryGradientColor = if (backdropDynamicColors) animatedSecondaryColor else Color.Transparent
 	val tertiaryGradientColor = if (backdropDynamicColors) animatedTertiaryColor else Color.Transparent
 
-	// Erg: the color wash is painted into a tiny bitmap and stretched (see drawColorWash), and the
+	// erg: the color wash is painted into a tiny bitmap and stretched (see drawColorWash), and the
 	// faded image sits in its own cached layer. Drawing a full-screen fill, three full-screen radial
 	// gradients and the image layer on every frame cost ~25ms of GPU time per frame on TV hardware,
 	// and the colors animate after every selection change on browse screens.

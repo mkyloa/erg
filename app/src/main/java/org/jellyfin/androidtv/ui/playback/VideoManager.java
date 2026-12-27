@@ -100,7 +100,7 @@ public class VideoManager {
     private PlaybackOverlayFragmentHelper _helper;
     public ExoPlayer mExoPlayer;
     private PlayerView mExoPlayerView;
-    // Erg: the second subtitle, shown at the top of the screen (ExoPlayer; mpv draws its own)
+    // erg: the second subtitle, shown at the top of the screen (ExoPlayer; mpv draws its own)
     private SecondSubtitleTrackSelector mTrackSelector;
     private SubtitleView mSecondSubtitleView;
     /** Set when the mpv engine is selected; ExoPlayer is then not created at all. */
@@ -169,10 +169,10 @@ public class VideoManager {
 
         if (assHandler != null) {
             assHandler.init(mExoPlayer);
-            // Erg: libass must only follow the regular subtitle, not the second one
+            // erg: libass must only follow the regular subtitle, not the second one
             mExoPlayer.removeListener(assHandler);
             mExoPlayer.addListener(new RegularSubtitleListener(assHandler, mTrackSelector));
-            // Erg: some app themes give every view a background, which crashes the TextureView in here
+            // erg: some app themes give every view a background, which crashes the TextureView in here
             Context plainContext = new ContextThemeWrapper(mActivity.getApplicationContext(), android.R.style.Theme_DeviceDefault);
             mExoPlayerView.getSubtitleView().addView(new AssSubtitleView(plainContext, assHandler));
         }
@@ -307,12 +307,12 @@ public class VideoManager {
         return mMpv != null && mMpv.selectSubtitle(index);
     }
 
-    /** Erg: selects the second subtitle by Jellyfin media stream index (-1 disables). mpv only. */
+    /** erg: selects the second subtitle by Jellyfin media stream index (-1 disables). mpv only. */
     public boolean selectMpvSecondSubtitle(int index) {
         return mMpv != null && mMpv.selectSecondSubtitle(index);
     }
 
-    /** Erg: shows a track as the second subtitle, null for none. ExoPlayer only. */
+    /** erg: shows a track as the second subtitle, null for none. ExoPlayer only. */
     public void setSecondSubtitleGroup(@Nullable TrackGroup group) {
         if (mTrackSelector != null) mTrackSelector.setSecondSubtitle(group);
     }
@@ -386,7 +386,7 @@ public class VideoManager {
      */
     private ExoPlayer.Builder configureExoplayerBuilder(Context context, AssHandler assHandler) {
         ExoPlayer.Builder exoPlayerBuilder = new ExoPlayer.Builder(context);
-        // Erg: plays Dolby Vision profile 7 as its HDR10 base layer when the device can't decode it
+        // erg: plays Dolby Vision profile 7 as its HDR10 base layer when the device can't decode it
         boolean doviFallback = org.jellyfin.androidtv.ui.playback.dovi.DoviSupport.useProfile7Fallback(userPreferences);
         DoviFallbackRenderersFactory defaultRendererFactory = new DoviFallbackRenderersFactory(context, doviFallback);
         mRenderersFactory = defaultRendererFactory;
@@ -404,7 +404,7 @@ public class VideoManager {
         );
         mTrackSelector = trackSelector;
         exoPlayerBuilder.setTrackSelector(trackSelector);
-        // Erg: the second subtitle keeps the same distance to the top as the regular one to the bottom
+        // erg: the second subtitle keeps the same distance to the top as the regular one to the bottom
         float secondSubtitleTop = userPreferences.get(UserPreferences.Companion.getSubtitlesOffsetPosition());
         TextOutput secondSubtitleOutput = new TextOutput() {
             @Override
@@ -418,7 +418,7 @@ public class VideoManager {
         extractorsFactory.setConstantBitrateSeekingAlwaysEnabled(true);
         DefaultDataSource.Factory dataSourceFactory = new DefaultDataSource.Factory(context, exoPlayerHttpDataSourceFactory);
         if (assHandler != null) {
-            // Erg: also read ASS as plain text, for use as the second subtitle
+            // erg: also read ASS as plain text, for use as the second subtitle
             SubtitleParser.Factory assSubtitleParserFactory = new PlainAssParserFactory(new AssSubtitleParserFactory(assHandler));
             ExtractorsFactory assExtractorsFactory = () -> {
                 Extractor[] extractors = extractorsFactory.createExtractors();
@@ -654,7 +654,7 @@ public class VideoManager {
                     .setSubtitleConfigurations(subtitleConfigurations)
                     .build();
 
-            // Erg: the controller picks the second subtitle again once the tracks are known
+            // erg: the controller picks the second subtitle again once the tracks are known
             setSecondSubtitleGroup(null);
             if (mRenderersFactory != null) mRenderersFactory.setSourceFrameRate(VideoManagerHelperKt.getSourceFrameRate(streamInfo));
             mExoPlayer.setMediaItem(mediaItem);

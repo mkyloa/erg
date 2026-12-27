@@ -77,7 +77,7 @@ class SeerrClient(
 		get() = prefs.getString(KEY_URL, null)
 		set(value) {
 			val normalized = value?.let(::normalizeUrl)
-			// Erg: http vs https of the same server (e.g. after an https redirect, or switching back
+			// erg: http vs https of the same server (e.g. after an https redirect, or switching back
 			// when https stops working) is the same server: store it, but keep everyone's sessions
 			if (normalized != null && normalized != serverUrl && isSameServer(normalized)) {
 				prefs.edit { putString(KEY_URL, normalized) }
@@ -320,7 +320,7 @@ class SeerrClient(
 
 	/**
 	 * Like execute(), but cancelling the coroutine aborts the request (timeouts, leaving a screen).
-	 * Erg: the body is read here too, while cancelling still aborts the call. Reading it later with
+	 * erg: the body is read here too, while cancelling still aborts the call. Reading it later with
 	 * a blocking call couldn't be cancelled, so a server that sent headers and then stalled held
 	 * callers (the home rows' 4 s limit) for the full read timeout. Seerr replies are small JSON.
 	 */
@@ -346,7 +346,7 @@ class SeerrClient(
 	private fun Response.checkSuccess(): String {
 		val text = body?.string().orEmpty()
 		if (!isSuccessful) {
-			// Erg: only a request that carried the stored session proves it expired; a wrong
+			// erg: only a request that carried the stored session proves it expired; a wrong
 			// password on sign-in (or Quick Connect) also returns 401 and must not sign the user out
 			if (code == 401 && request.header("Cookie") != null && request.header("Cookie") == sessionCookie) {
 				sessionCookie = null
@@ -365,7 +365,7 @@ class SeerrClient(
 		return text
 	}
 
-	/** Erg: a translated message, for callers without a context (view models). */
+	/** erg: a translated message, for callers without a context (view models). */
 	fun string(@androidx.annotation.StringRes id: Int): String = context.getString(id)
 
 	private fun url(path: String): HttpUrl {

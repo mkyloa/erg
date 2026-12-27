@@ -26,7 +26,7 @@ import kotlin.Lazy;
 import timber.log.Timber;
 
 public class LeanbackOverlayFragment extends PlaybackSupportFragment {
-    /** Erg: playback continues from the scrubbed position this long after the last move. */
+    /** erg: playback continues from the scrubbed position this long after the last move. */
     private static final long SCRUB_COMMIT_DELAY_MS = 800;
 
     private CustomPlaybackTransportControlGlue playerGlue;
@@ -87,7 +87,7 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
     }
 
     /**
-     * Erg: wraps leanback's seek client so scrubbing ends by itself. Leanback pauses and waits for
+     * erg: wraps leanback's seek client so scrubbing ends by itself. Leanback pauses and waits for
      * OK; here playback also continues once the seek bar hasn't moved for a moment.
      */
     @Override
@@ -133,13 +133,13 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
         });
     }
 
-    /** Erg: true while the seek bar is being moved and playback hasn't jumped there yet. */
+    /** erg: true while the seek bar is being moved and playback hasn't jumped there yet. */
     public boolean isScrubbing() {
         return scrubbing;
     }
 
     /**
-     * Erg: starts scrubbing with a left/right press made while the controls are hidden.
+     * erg: starts scrubbing with a left/right press made while the controls are hidden.
      *
      * @return false when the current media can't be scrubbed
      */
@@ -154,7 +154,7 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
         return scrubbing;
     }
 
-    /** Erg: true when the user paused, which moving the seek bar doesn't count as. */
+    /** erg: true when the user paused, which moving the seek bar doesn't count as. */
     public boolean isPausedByUser() {
         return scrubbing ? pausedBeforeScrub : isPlaybackPaused();
     }
@@ -164,7 +164,7 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
         return playbackController != null && playbackController.isPaused();
     }
 
-    /** Erg: leaves the controls as they were when scrubbing started with them hidden. */
+    /** erg: leaves the controls as they were when scrubbing started with them hidden. */
     private void hideAfterScrub() {
         if (!hideAfterScrub || scrubbing) return;
         hideAfterScrub = false;

@@ -65,7 +65,7 @@
             app:layout_constraintTop_toTopOf="parent"
             tools:text="fdTitle" />
 
-        <!-- Erg: shown in place of fdTitle when the item has a logo -->
+        <!-- erg: shown in place of fdTitle when the item has a logo -->
         <org.jellyfin.androidtv.ui.AsyncImageView
             android:id="@+id/fdLogo"
             android:layout_width="400dp"
@@ -166,7 +166,7 @@
 
         </LinearLayout>
 
-        <!-- Erg: the poster sits right-aligned in the space right of the text column. This frame
+        <!-- erg: the poster sits right-aligned in the space right of the text column. This frame
              was sized for a 16:9 logo (minWidth 320dp), wider than the ~238dp between the guides,
              so it overflowed the screen and the poster landed at its left edge over the text.
              It starts under the clock and runs down to the bottom of the buttons. -->

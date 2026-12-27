@@ -2,9 +2,9 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
 
     <!-- App Name -->
-    <string name="app_name">Erg</string>
-    <string name="app_name_release" translatable="false" tools:ignore="UnusedResources">Erg</string>
-    <string name="app_name_debug" translatable="false" tools:ignore="UnusedResources">Erg Debug</string>
+    <string name="app_name">erg</string>
+    <string name="app_name_release" translatable="false" tools:ignore="UnusedResources">erg</string>
+    <string name="app_name_debug" translatable="false" tools:ignore="UnusedResources">erg debug</string>
 
     <!-- General UI Labels -->
     <string name="loading">Loading…</string>
@@ -150,7 +150,7 @@
     <string name="no_results_found">No results found</string>
     <string name="start_typing">Start typing to search</string>
     <string name="use_keyboard_or">Use keyboard or voice search</string>
-    <string name="searchable_hint">Search Erg</string>
+    <string name="searchable_hint">Search erg</string>
     <string name="searchable_settings_description">Media</string>
 
     <!-- Library & Collections -->
@@ -903,7 +903,7 @@
     <string name="login_quickconnect_step_2">2.Open the user menu and go to the Quick Connect page</string>
     <string name="login_quickconnect_step_3">3.Enter the following code:</string>
     <string name="login_help_title">Need help?</string>
-    <string name="login_help_description">Erg requires a Jellyfin server to connect with. Visit the documentation at docs.jellyfin.org or scan the QR code to get started.</string>
+    <string name="login_help_description">erg requires a Jellyfin server to connect with. Visit the documentation at docs.jellyfin.org or scan the QR code to get started.</string>
     <!-- User Management -->
     <string name="pref_accounts">Accounts</string>
     <string name="lbl_switch_user">Users</string>
@@ -944,7 +944,7 @@
     <string name="desc_debug">Provide extra information for debugging</string>
     <string name="pref_developer_link">Experimental Features</string>
     <string name="pref_developer_link_description">Advanced and experimental features</string>
-    <string name="no_network_permissions">Erg requires network permissions to function</string>
+    <string name="no_network_permissions">erg requires network permissions to function</string>
     <string name="disable_ui_mode_warning">Disable device type warning</string>
     <string name="app_notification_uimode_invalid">This app is optimized for televisions. We recommend using the mobile app.</string>
 
@@ -1058,8 +1058,6 @@
     <!-- Licenses -->
     <string name="open_source_licenses">Open Source Licenses</string>
     <!-- Exit Confirmation -->
-    <string name="exit_app_title">Exit Erg</string>
-    <string name="exit_app_message">Are you sure you want to exit?</string>
     <string name="yes">Yes</string>
     <string name="no">No</string>
     <string name="press_to_close">Press to close</string>
@@ -1260,7 +1258,7 @@
         <item quantity="one">%1$d missing season</item>
         <item quantity="other">%1$d missing seasons</item>
     </plurals>
-    <!-- Erg settings -->
+    <!-- erg settings -->
     <string name="erg_layout">Layout</string>
     <string name="erg_classic_home">Classic home screen</string>
     <string name="erg_classic_home_caption">Rows only, without the featured carousel</string>
@@ -1344,7 +1342,7 @@
     <string name="erg_qr_sign_in_hint">Or scan with a phone that\'s signed in to Jellyfin, then tap Authorize</string>
     <string name="erg_updates">Updates</string>
     <string name="erg_update_current">Installed: %1$s</string>
-    <string name="erg_update_available">Erg %1$s is available</string>
+    <string name="erg_update_available">erg %1$s is available</string>
     <string name="erg_update_install">Update now</string>
     <string name="erg_update_later">Later</string>
     <string name="erg_update_skip">Skip this version</string>
@@ -1352,7 +1350,7 @@
     <string name="erg_update_checking">Checking…</string>
     <string name="erg_update_up_to_date">You\'re up to date</string>
     <string name="erg_update_downloading">Downloading… %1$d%%</string>
-    <string name="erg_update_needs_permission">Allow Erg to install apps in the screen that opened, then try again</string>
+    <string name="erg_update_needs_permission">Allow erg to install apps in the screen that opened, then try again</string>
     <string name="erg_update_installing">Waiting for the installer…</string>
     <string name="erg_update_failed">Update failed: %1$s</string>
     <string name="erg_update_hide">Hide</string>
@@ -1363,7 +1361,7 @@
     <string name="erg_find_subtitles">Find subtitles</string>
     <string name="erg_trailer_unavailable">No app on this TV can open this trailer</string>
     <string name="erg_trailer_failed">The trailer stopped playing</string>
-    <string name="erg_trailers_in_app">Play trailers in Erg</string>
+    <string name="erg_trailers_in_app">Play trailers in erg</string>
     <string name="erg_trailers_in_app_description">Plays YouTube trailers here instead of in a YouTube app. If YouTube can\'t be read, the YouTube app opens as before.</string>
     <string name="erg_item_not_available">Item not available</string>
     <string name="erg_featured_carousel_item">Featured: %1$s, %2$d of %3$d</string>

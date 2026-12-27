@@ -183,7 +183,7 @@ class StartupActivity : FragmentActivity() {
 			else -> null
 		}
 
-		// Erg: opening the app again while a video waits in the background goes back to that video
+		// erg: opening the app again while a video waits in the background goes back to that video
 		if (destination == null && playbackControllerContainer.playerInBackground) Timber.i("Returning to the video player")
 		else navigationRepository.reset(destination, true)
 

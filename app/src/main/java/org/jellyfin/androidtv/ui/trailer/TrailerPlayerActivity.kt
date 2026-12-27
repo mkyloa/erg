@@ -25,7 +25,7 @@ import org.jellyfin.androidtv.util.sdk.TrailerUtils
 import timber.log.Timber
 
 /**
- * Erg: plays a YouTube trailer in the app (see [YouTubeTrailers]). Whenever YouTube can't be read
+ * erg: plays a YouTube trailer in the app (see [YouTubeTrailers]). Whenever YouTube can't be read
  * or the stream fails to start, it hands the trailer to a YouTube app instead, as before.
  */
 @OptIn(UnstableApi::class)
