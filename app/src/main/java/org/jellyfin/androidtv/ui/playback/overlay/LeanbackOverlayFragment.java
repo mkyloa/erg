@@ -2,6 +2,7 @@ package org.jellyfin.androidtv.ui.playback.overlay;
 
 import static org.koin.java.KoinJavaComponent.inject;
 
+import android.annotation.SuppressLint;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -26,8 +27,12 @@ import kotlin.Lazy;
 import timber.log.Timber;
 
 public class LeanbackOverlayFragment extends PlaybackSupportFragment {
-    /** erg: playback continues from the scrubbed position this long after the last move. */
-    private static final long SCRUB_COMMIT_DELAY_MS = 800;
+    /** erg: playback continues from the scrubbed position this long after a tap, in case more follow. */
+    private static final long SCRUB_COMMIT_DELAY_MS = 550;
+    /** erg: letting go of a held key says "here" more clearly than a tap does, so that waits less. */
+    private static final long SCRUB_RELEASE_COMMIT_DELAY_MS = 400;
+    /** erg: a held key continues when it's let go. This only covers a key-up that never arrives. */
+    private static final long SCRUB_HELD_COMMIT_DELAY_MS = 1500;
 
     private CustomPlaybackTransportControlGlue playerGlue;
     private VideoPlayerAdapter playerAdapter;
@@ -35,6 +40,17 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
     private boolean scrubbing = false;
     private boolean hideAfterScrub = false;
     private boolean pausedBeforeScrub = false;
+    private long scrubPosition = 0;
+    private long scrubStepMs = 0;
+    private boolean scrubKeyDown = false;
+    private boolean scrubKeyHeld = false;
+    private long scrubKeyEventTime = 0;
+    @Nullable
+    private ScrubAcceleration scrubAcceleration;
+    @Nullable
+    private SeekBarMotion seekBarMotion;
+    @Nullable
+    private CustomSeekProvider seekProvider;
     private final Handler scrubHandler = new Handler(Looper.getMainLooper());
     private final Runnable commitScrub = this::commitScrub;
     private Lazy<PlaybackControllerContainer> playbackControllerContainer = inject(PlaybackControllerContainer.class);
@@ -109,24 +125,38 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
                 playerAdapter.updateCurrentPosition();
                 scrubbing = true;
                 pausedBeforeScrub = isPlaybackPaused();
+                scrubPosition = playerAdapter.getCurrentPosition();
+                scrubAcceleration = new ScrubAcceleration(scrubStepMs, playerAdapter.getDuration());
                 client.onSeekStarted();
                 setFading(false);
+
+                SeekBarMotion motion = getSeekBarMotion();
+                if (motion != null) {
+                    motion.start();
+                    if (scrubKeyDown) motion.grab();
+                }
             }
 
             @Override
             public void onSeekPositionChanged(long pos) {
                 client.onSeekPositionChanged(pos);
-                scrubHandler.removeCallbacks(commitScrub);
-                scrubHandler.postDelayed(commitScrub, SCRUB_COMMIT_DELAY_MS);
+                scrubPosition = pos;
+                if (seekBarMotion != null) seekBarMotion.moved();
+                scheduleScrubCommit(scrubKeyDown ? SCRUB_HELD_COMMIT_DELAY_MS : SCRUB_COMMIT_DELAY_MS);
             }
 
             @Override
             public void onSeekFinished(boolean cancelled) {
                 scrubHandler.removeCallbacks(commitScrub);
                 scrubbing = false;
+                scrubAcceleration = null;
+                // Before the bar goes back to showing the player's position
+                if (seekBarMotion != null) seekBarMotion.finish();
                 client.onSeekFinished(cancelled);
                 // Leanback takes a video that is still loading for a paused one and wouldn't resume it
                 if (cancelled && !pausedBeforeScrub && isPlaybackPaused()) playerAdapter.play();
+                // Back puts the seek bar where the video is right away, not at the next progress update
+                if (cancelled) playerAdapter.updateCurrentPosition();
                 // When playback resumes, setControlsOverlayAutoHideEnabled hides the controls instead
                 if (cancelled && pausedBeforeScrub) scrubHandler.post(LeanbackOverlayFragment.this::hideAfterScrub);
             }
@@ -152,6 +182,65 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
         seekBar.dispatchKeyEvent(event);
         if (!scrubbing) hideAfterScrub = false;
         return scrubbing;
+    }
+
+    /**
+     * erg: sees each left/right key event before the seek bar does. A held key picks up speed: the
+     * seek bar moves one step per event by itself, so the steps beyond that are added here first.
+     */
+    public void onDirectionKey(@NonNull KeyEvent event) {
+        if (event.getAction() == KeyEvent.ACTION_UP) {
+            // Comes by more than once when the event isn't consumed further down
+            if (!scrubKeyDown) return;
+            boolean held = scrubKeyHeld;
+            scrubKeyDown = false;
+            scrubKeyHeld = false;
+            if (!scrubbing) return;
+
+            if (seekBarMotion != null) seekBarMotion.release();
+            scheduleScrubCommit(held ? SCRUB_RELEASE_COMMIT_DELAY_MS : SCRUB_COMMIT_DELAY_MS);
+            return;
+        }
+        if (event.getAction() != KeyEvent.ACTION_DOWN) return;
+
+        long sinceLastEvent = event.getEventTime() - scrubKeyEventTime;
+        scrubKeyEventTime = event.getEventTime();
+        scrubKeyDown = true;
+
+        if (event.getRepeatCount() == 0) {
+            scrubKeyHeld = false;
+            if (scrubAcceleration != null) scrubAcceleration.reset();
+            if (scrubbing && seekBarMotion != null) seekBarMotion.grab();
+            return;
+        }
+        scrubKeyHeld = true;
+        if (!scrubbing || scrubAcceleration == null || playerGlue.getControlsRow() == null) return;
+
+        int steps = scrubAcceleration.stepsFor(event.getEventTime() - event.getDownTime(), sinceLastEvent);
+        if (steps <= 1) return;
+
+        long distance = (steps - 1) * scrubStepMs;
+        boolean forward = event.getKeyCode() == KeyEvent.KEYCODE_DPAD_RIGHT;
+        long position = Math.max(0, Math.min(playerAdapter.getDuration(), scrubPosition + (forward ? distance : -distance)));
+        // Where the seek bar takes its own step from
+        playerGlue.getControlsRow().setCurrentPosition(position);
+    }
+
+    private void scheduleScrubCommit(long delay) {
+        scrubHandler.removeCallbacks(commitScrub);
+        scrubHandler.postDelayed(commitScrub, delay);
+    }
+
+    @Nullable
+    @SuppressLint("RestrictedApi")
+    private SeekBarMotion getSeekBarMotion() {
+        View seekBar = getSeekBar();
+        if (!(seekBar instanceof androidx.leanback.widget.SeekBar)) return null;
+        if (seekBarMotion == null || seekBarMotion.getBar() != seekBar) {
+            if (seekBarMotion != null) seekBarMotion.finish();
+            seekBarMotion = new SeekBarMotion((androidx.leanback.widget.SeekBar) seekBar);
+        }
+        return seekBarMotion;
     }
 
     /** erg: true when the user paused, which moving the seek bar doesn't count as. */
@@ -194,12 +283,15 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
     @Override
     public void onDestroyView() {
         scrubHandler.removeCallbacksAndMessages(null);
+        if (seekBarMotion != null) seekBarMotion.finish();
+        seekBarMotion = null;
         super.onDestroyView();
     }
 
     public void updateCurrentPosition() {
         playerAdapter.updateCurrentPosition();
         updatePlayState();
+        if (seekProvider != null) seekProvider.keepWarm(playerAdapter.getCurrentPosition());
     }
 
     public void updatePlayState() {
@@ -227,7 +319,9 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
         playerGlue.setSeekEnabled(playerAdapter.canSeek());
 
         long skipForwardLength = userSettingPreferences.getValue().get(UserSettingPreferences.Companion.getSkipForwardLength()).longValue();
-        playerGlue.setSeekProvider(playerAdapter.canSeek() ? new CustomSeekProvider(playerAdapter, imageLoader.getValue(), api.getValue(), requireContext(), skipForwardLength) : null);
+        scrubStepMs = skipForwardLength;
+        seekProvider = playerAdapter.canSeek() ? new CustomSeekProvider(playerAdapter, imageLoader.getValue(), api.getValue(), requireContext(), skipForwardLength) : null;
+        playerGlue.setSeekProvider(seekProvider);
         recordingStateChanged();
         playerAdapter.updateDuration();
     }
