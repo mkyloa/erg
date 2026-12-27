@@ -1058,8 +1058,6 @@
     <!-- Licenses -->
     <string name="open_source_licenses">Open Source Licenses</string>
     <!-- Exit Confirmation -->
-    <string name="exit_app_title">Exit erg</string>
-    <string name="exit_app_message">Are you sure you want to exit?</string>
     <string name="yes">Yes</string>
     <string name="no">No</string>
     <string name="press_to_close">Press to close</string>

@@ -445,7 +445,11 @@ private fun TVSearchFieldWithKeyboard(
 			Icon(
 				painterResource(R.drawable.ic_search),
 				contentDescription = stringResource(R.string.lbl_search_hint),
-				tint = if (isFocused) org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.text else org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.textMuted,
+				tint = if (isFocused) {
+					org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.text
+				} else {
+					org.jellyfin.androidtv.ui.base.JellyfinTheme.colorScheme.textMuted
+				},
 				modifier = Modifier.size(24.dp)
 			)
 		},

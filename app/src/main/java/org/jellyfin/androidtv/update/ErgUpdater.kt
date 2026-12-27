@@ -320,7 +320,11 @@ class ErgUpdater(private val context: Context) {
 		fun readableNotes(body: String?): String? = body
 			?.lines()
 			?.map { it.trim() }
-			?.filterNot { it.startsWith("**Full Changelog**") || it.matches(Regex("^erg v?\\d.*", RegexOption.IGNORE_CASE)) || it.startsWith("<!--") }
+			?.filterNot {
+				it.startsWith("**Full Changelog**") ||
+					it.matches(Regex("^erg v?\\d.*", RegexOption.IGNORE_CASE)) ||
+					it.startsWith("<!--")
+			}
 			?.map { line ->
 				line.replace(Regex("^#+\\s*"), "")
 					.replace(Regex("^[*-]\\s+"), "• ")
